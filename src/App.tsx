@@ -159,7 +159,7 @@ interface CollapsibleBetItemProps {
   renderHighlightedText: any;
 }
 
-const CollapsibleBetItem: React.FC<CollapsibleBetItemProps> = ({ item, onDelete, renderHighlightedText }) => {
+const CollapsibleBetItem: React.FC<CollapsibleBetItemProps> = React.memo(function CollapsibleBetItem({ item, onDelete, renderHighlightedText }) {
   const [isExpanded, setIsExpanded] = useState(false);
 
   // Determine if this is a combination bet that should be folded
@@ -242,7 +242,7 @@ const CollapsibleBetItem: React.FC<CollapsibleBetItemProps> = ({ item, onDelete,
       )}
     </div>
   );
-};
+});
 
 const BatchBetItemPreview: React.FC<{
   item: any;
@@ -638,6 +638,89 @@ const BatchImportRow: React.FC<BatchImportRowProps> = ({ row, idx, onUpdate, onI
       </div>
     </motion.div>
   );
+};
+
+// ==========================================
+// 🔴 性能优化：模块级缓存常量 — 只初始化一次，避免每次渲染重建
+// ==========================================
+
+// 生肖 Set：O(1) 查找代替数组 O(12) 遍历
+const zodiacSet = new Set<string>(zodiacs);
+
+// 注单内容分割正则（只编译一次）
+const BET_CONTENT_SPLIT_REGEX = /(三中三二中二|二中二三中三|三中三|二中二|特碰|特肖|平码|独平|平?\d+尾|\d+头|\d{1,2}|[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑]|红单|红双|蓝单|蓝双|绿单|绿双|单|双|大|小|红|绿|蓝|家|野|男|女|天|地|吉|凶|美|丑|合单|合双|[五六七八九十]{1,2}不中|\d{1,2}不中|拖|红波|蓝波|绿波|大数|小数|单数|双数|金肖|木肖|水肖|火肖|土肖|红肖|蓝肖|绿肖|前肖|后肖|金|木|水|火|土|不要|其他各|其他)/;
+
+// 占位符还原映射（模块级，只创建一次）
+const PLACEHOLDER_RESTORE_MAP: Record<string, string> = {
+  '⚙': '金肖',
+  '⚘': '木肖',
+  '⚡': '水肖',
+  '⚗': '火肖',
+  '⚛': '土肖',
+  '⚐': '红肖',
+  '⚑': '蓝肖',
+  '⚒': '绿肖',
+  '⚔': '前肖',
+  '⚕': '后肖',
+};
+
+// 占位符预编译正则（只编译一次）
+const PLACEHOLDER_RESTORE_REGEXES: Array<{ regex: RegExp; original: string }> = Object.entries(PLACEHOLDER_RESTORE_MAP).map(([ph, orig]) => ({ regex: new RegExp(ph, 'g'), original: orig }));
+
+// 占位符字符集（用于 early-exit 快速检查）
+const PLACEHOLDER_CHARS = Object.keys(PLACEHOLDER_RESTORE_MAP).join('');
+
+// 头路号码范围缓存（0头→1-9，1头→10-19，...，4头→40-49）
+const HEAD_RANGE_CACHE: Record<number, number[]> = (() => {
+  const cache: Record<number, number[]> = {};
+  for (let d = 0; d <= 4; d++) {
+    const nums: number[] = [];
+    if (d === 0) {
+      for (let i = 1; i <= 9; i++) nums.push(i);
+    } else {
+      for (let i = d * 10; i < (d + 1) * 10 && i <= 49; i++) nums.push(i);
+    }
+    cache[d] = nums;
+  }
+  return cache;
+})();
+
+// 占位符还原函数（带 early-exit：无占位符时零开销）
+function restorePlaceholders(text: string): string {
+  if (!PLACEHOLDER_CHARS.split('').some(c => text.includes(c))) return text;
+  let result = text;
+  for (const { regex, original } of PLACEHOLDER_RESTORE_REGEXES) {
+    result = result.replace(regex, original);
+  }
+  return result;
+}
+
+// 组合类 token Set（O(1) 查找）
+const COMBO_TYPE_TOKENS = new Set(['三中三二中二', '二中二三中三', '三中三', '二中二', '特碰']);
+
+// 特殊属性 token Set（O(1) 查找）
+const SPECIAL_ATTR_TOKENS = new Set([
+  '单', '双', '大', '小', '红', '绿', '蓝',
+  '红单', '红双', '蓝单', '蓝双', '绿单', '绿双',
+  '家', '野', '男', '女', '天', '地', '吉', '凶', '美', '丑',
+  '合单', '合双', '红波', '蓝波', '绿波', '大数', '小数', '单数', '双数',
+]);
+
+// 五行字符 Set（O(1) 查找）
+const FIVE_ELEMENT_CHARS = new Set(['金', '木', '水', '火', '土']);
+
+// 生肖属性查找表（首字 → 生肖数组）— 模块加载时从 constants 常量构建一次
+const ZODIAC_ATTR_LOOKUP: Record<string, string[]> = {
+  '金': metalZodiacs,
+  '木': woodZodiacs,
+  '水': waterZodiacs,
+  '火': fireZodiacs,
+  '土': earthZodiacs_Zodiac,
+  '红': redZodiacs,
+  '蓝': blueZodiacs,
+  '绿': greenZodiacs,
+  '前': frontZodiacs,
+  '后': backZodiacs,
 };
 
 export default function App() {
@@ -1242,6 +1325,51 @@ export default function App() {
     return { ...defaultDraws, ...savedDraws };
   });
 
+  const [isDrawLocked, setIsDrawLocked] = useState<Record<string, boolean>>(() => {
+    const defaultLocked = lotteryTypes.reduce((acc: Record<string, boolean>, type) => ({ ...acc, [type]: false }), {});
+    const savedLocked = loadFromStorage(STORAGE_KEYS.IS_DRAW_LOCKED, defaultLocked);
+    return { ...defaultLocked, ...savedLocked };
+  });
+
+  // 🔴 性能优化：预计算各彩种的中奖派生值（每期开奖只算一次，渲染时直接读取）
+  // 键为彩种名，值包含 renderBetContent 和 checkIsWinner 所需的全部上下文派生数据
+  const winningContextCache = useMemo(() => {
+    const cache: Record<string, {
+      drawNums: (number | '')[];
+      isLocked: boolean;
+      normalNums: (number | '')[];
+      specialNum: number | '';
+      winningZodiacsNormal: string[];
+      winningZodiacSpecial: string;
+      winningTails: number[];
+      specialTail: number;
+      normalNumsList: number[];
+    }> = {};
+    for (const lotteryType of Object.keys(drawNumbers)) {
+      const drawNums = drawNumbers[lotteryType] || [];
+      const normalNums = drawNums.slice(0, 6);
+      const specialNum = drawNums[6];
+      cache[lotteryType] = {
+        drawNums,
+        isLocked: !!isDrawLocked[lotteryType],
+        normalNums,
+        specialNum,
+        winningZodiacsNormal: normalNums
+          .filter(n => n !== '' && n !== undefined && n !== null)
+          .map(n => getZodiacFromNumber(n as number))
+          .filter(Boolean) as string[],
+        winningZodiacSpecial: specialNum !== '' && specialNum !== undefined && specialNum !== null ? getZodiacFromNumber(specialNum as number) : '',
+        winningTails: drawNums
+          .filter(n => n !== '' && n !== undefined && n !== null)
+          .map(n => (n as number) % 10),
+        specialTail: specialNum !== '' && specialNum !== undefined && specialNum !== null ? (specialNum as number) % 10 : -1,
+        normalNumsList: normalNums.filter(n => n !== '' && n !== undefined && n !== null) as number[],
+      };
+    }
+    return cache;
+  }, [drawNumbers, isDrawLocked]);
+
+
   const batchTotals = useMemo(() => {
     let totalBet = 0;
     let totalWin = 0;
@@ -1313,11 +1441,6 @@ export default function App() {
       return sum + orderWin;
     }, 0);
   }, [todayBets, drawNumbers, specialMultipliers]);
-  const [isDrawLocked, setIsDrawLocked] = useState<Record<string, boolean>>(() => {
-    const defaultLocked = lotteryTypes.reduce((acc, type) => ({ ...acc, [type]: false }), {});
-    const savedLocked = loadFromStorage(STORAGE_KEYS.IS_DRAW_LOCKED, defaultLocked);
-    return { ...defaultLocked, ...savedLocked };
-  });
 
   // Auto-freeze past bets after 5:00 AM local time the next day
   useEffect(() => {
@@ -2596,10 +2719,168 @@ export default function App() {
     }
   };
 
-  const renderHighlightedText = (text: string, fallbackLotteryType?: string) => {
+  // 🔴 性能优化：renderBetContent 提升为独立 useCallback — 不再随 renderHighlightedText 每次调用重建
+  // 使用模块级 BET_CONTENT_SPLIT_REGEX / restorePlaceholders / HEAD_RANGE_CACHE / zodiacSet / winningContextCache
+  const renderBetContent = useCallback((text: string, lotteryType: string) => {
+    // 占位符还原（early-exit：无占位符时零开销）
+    const displayText = restorePlaceholders(text);
+
+    // 模块级正则分割 token（只编译一次）
+    const parts = displayText.split(BET_CONTENT_SPLIT_REGEX);
+
+    // 从预计算缓存读取该彩种的中奖派生值
+    const entry = winningContextCache[lotteryType] || {
+      drawNums: [] as (number | '')[],
+      isLocked: false,
+      normalNums: [] as (number | '')[],
+      specialNum: '' as number | '',
+      winningZodiacsNormal: [] as string[],
+      winningZodiacSpecial: '',
+      winningTails: [] as number[],
+      specialTail: -1,
+      normalNumsList: [] as number[],
+    };
+    const {
+      drawNums, isLocked, normalNums, specialNum,
+      winningZodiacsNormal, winningZodiacSpecial,
+      winningTails, specialTail, normalNumsList
+    } = entry;
+
+    // checkIsWinner 所需的 context（仅构造一次）
+    const context = { drawNumbers: drawNums, isLocked };
+
+    let isTeXiaoContext = false;
+    let isCombinationContext = false;
+
+    return parts.map((part, partIdx) => {
+      if (!part) return null;
+
+      if (part === '不要') {
+        return <span key={partIdx} className="text-stone-400 font-medium mx-0.5">{part}</span>;
+      }
+
+      if (part === '其他各' || part === '其他') {
+        return <span key={partIdx} className="text-stone-400 font-medium mx-0.5">{part}</span>;
+      }
+
+      if (COMBO_TYPE_TOKENS.has(part)) {
+        isCombinationContext = true;
+        return <span key={partIdx} className="text-emerald-600 font-bold">{part}</span>;
+      }
+
+      if (part === '特肖') {
+        isTeXiaoContext = true;
+        return <span key={partIdx} className="text-red-600 font-bold">{part}</span>;
+      }
+
+      if (part === '拖') {
+        return <span key={partIdx} className="text-stone-400 font-medium mx-0.5">{part}</span>;
+      }
+
+      if (isLocked && drawNums.length >= 7) {
+        if (/^\d{1,2}$/.test(part)) {
+          const num = parseInt(part);
+          if (num === specialNum) {
+            return <span key={partIdx} className="text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded">{part}</span>;
+          } else if (normalNumsList.includes(num)) {
+            return <span key={partIdx} className="text-blue-600 font-black underline decoration-2 underline-offset-4 bg-blue-50 px-0.5 rounded">{part}</span>;
+          }
+        } else if (part.endsWith('尾')) {
+          const tailMatch = part.match(/(\d+)尾/);
+          if (tailMatch) {
+            const tailDigits = tailMatch[1].split('');
+            const isFlat = part.startsWith('平');
+
+            return (
+              <span key={partIdx} className="inline-flex items-center">
+                {isFlat && <span>平</span>}
+                {tailDigits.map((digit, dIdx) => {
+                  const d = parseInt(digit);
+                  const isSpecialWin = d === specialTail;
+                  const isNormalWin = winningTails.includes(d) && d !== specialTail;
+
+                  let colorClass = "";
+                  if (isSpecialWin) {
+                    colorClass = "text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded";
+                  } else if (isNormalWin || (isCombinationContext || isFlat) && winningTails.includes(d)) {
+                    colorClass = "text-blue-600 font-black underline decoration-2 underline-offset-4 bg-blue-50 px-0.5 rounded";
+                  }
+
+                  return (
+                    <span key={dIdx} className={colorClass}>
+                      {digit}
+                    </span>
+                  );
+                })}
+                <span className={tailDigits.some(d => parseInt(d) === specialTail) ? "text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded" : tailDigits.some(d => winningTails.includes(parseInt(d))) ? "text-blue-600 font-black underline decoration-2 underline-offset-4 bg-blue-50 px-0.5 rounded" : ""}>
+                  尾
+                </span>
+              </span>
+            );
+          }
+        } else if (part === '平码' || part === '独平') {
+          return <span key={partIdx} className="text-blue-600 font-bold">{part}</span>;
+        } else if (zodiacSet.has(part)) {
+          if (part === winningZodiacSpecial) {
+            return <span key={partIdx} className="text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded">{part}</span>;
+          } else if (!isTeXiaoContext && winningZodiacsNormal.includes(part)) {
+            return <span key={partIdx} className="text-blue-600 font-black underline decoration-2 underline-offset-4 bg-blue-50 px-0.5 rounded">{part}</span>;
+          }
+        } else if (SPECIAL_ATTR_TOKENS.has(part)) {
+          if (checkIsWinner(part, context)) {
+            return <span key={partIdx} className="text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded">{part}</span>;
+          }
+        } else if (FIVE_ELEMENT_CHARS.has(part)) {
+          const numbersInElement = fiveElements[part];
+          const hasSpecial = specialNum !== '' && numbersInElement.includes(specialNum as number);
+          const hasNormal = numbersInElement.some(n => normalNumsList.includes(n));
+
+          if (hasSpecial) {
+            return <span key={partIdx} className="text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded">{part}</span>;
+          } else if (hasNormal) {
+            return <span key={partIdx} className="text-blue-600 font-black underline decoration-2 underline-offset-4 bg-blue-50 px-0.5 rounded">{part}</span>;
+          }
+        } else if (part.endsWith('肖') && part.length === 2) {
+          // 处理生肖属性：金肖、木肖、水肖、火肖、土肖、红肖、蓝肖、绿肖、前肖、后肖
+          const attrZodiacs = ZODIAC_ATTR_LOOKUP[part[0]];
+
+          if (attrZodiacs && attrZodiacs.length > 0) {
+            const hasSpecial = attrZodiacs.includes(winningZodiacSpecial);
+            const hasNormal = attrZodiacs.some(z => winningZodiacsNormal.includes(z));
+
+            if (hasSpecial) {
+              return <span key={partIdx} className="text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded">{part}</span>;
+            } else if (hasNormal) {
+              return <span key={partIdx} className="text-blue-600 font-black underline decoration-2 underline-offset-4 bg-blue-50 px-0.5 rounded">{part}</span>;
+            }
+          }
+        } else if (/^\d+头$/.test(part)) {
+          // 头路下注高亮：用模块级 HEAD_RANGE_CACHE 展开号码范围，检查特码或正码
+          const headDigits = part.replace('头', '');
+          let hasSpecial = false;
+          let hasNormal = false;
+          for (const dChar of headDigits) {
+            const range = HEAD_RANGE_CACHE[parseInt(dChar)];
+            if (!range) continue;
+            if (!hasSpecial && specialNum !== '' && range.includes(specialNum as number)) hasSpecial = true;
+            if (!hasNormal && range.some(n => normalNumsList.includes(n))) hasNormal = true;
+            if (hasSpecial && hasNormal) break;
+          }
+          if (hasSpecial) {
+            return <span key={partIdx} className="text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded">{part}</span>;
+          } else if (hasNormal) {
+            return <span key={partIdx} className="text-blue-600 font-black underline decoration-2 underline-offset-4 bg-blue-50 px-0.5 rounded">{part}</span>;
+          }
+        }
+      }
+      return <span key={partIdx}>{part}</span>;
+    });
+  }, [winningContextCache]);
+
+  const renderHighlightedText = useCallback((text: string, fallbackLotteryType?: string) => {
     const lines = text.split('\n');
     let lastDetectedLotteryType = '';
-    
+
     // If fallback is a single lottery type, use it as initial sticky type
     if (fallbackLotteryType && !fallbackLotteryType.includes(' ')) {
       lastDetectedLotteryType = fallbackLotteryType;
@@ -2614,15 +2895,9 @@ export default function App() {
         lastDetectedLotteryType = currentLotteryType;
       }
 
-      const context = {
-        drawNumbers: currentLotteryType ? drawNumbers[currentLotteryType] : [],
-        isLocked: currentLotteryType ? isDrawLocked[currentLotteryType] : false
-      };
-
       // Split line into segments by "各" or "下单"
-      // We always split to ensure amounts are gray, even if not locked
       const segments = line.split(/(各|下单)/);
-      
+
       return (
         <div key={lineIdx} className="flex flex-wrap items-center gap-x-0.5">
           {segments.map((segment, segIdx) => {
@@ -2630,227 +2905,31 @@ export default function App() {
               return <span key={segIdx} className="text-stone-400 font-medium">{segment}</span>;
             }
 
-            // If this segment follows a "各" or "下单", it's an amount part
             const isAmountPart = segIdx > 0 && (segments[segIdx-1] === '各' || segments[segIdx-1] === '下单');
-            
+
             if (isAmountPart) {
-              // Only highlight the first number/unit as the amount, the rest might be next bet
               const amountMatch = segment.match(/^(\d+|[一二三四五六七八九十百千万]+(?:元|块)?)/);
               if (amountMatch) {
                 const amountText = amountMatch[0];
                 const remainingText = segment.slice(amountText.length);
-                
+
                 return (
                   <React.Fragment key={segIdx}>
                     <span className="text-stone-400 font-bold">{amountText}</span>
-                    {remainingText && renderBetContent(remainingText, context)}
+                    {remainingText && renderBetContent(remainingText, currentLotteryType)}
                   </React.Fragment>
                 );
               } else {
                 return <span key={segIdx} className="text-stone-400 font-medium">{segment}</span>;
               }
             } else {
-              return <React.Fragment key={segIdx}>{renderBetContent(segment, context)}</React.Fragment>;
+              return <React.Fragment key={segIdx}>{renderBetContent(segment, currentLotteryType)}</React.Fragment>;
             }
           })}
         </div>
       );
     });
-
-    function renderBetContent(text: string, context: any) {
-      // 🔴 关键：将占位符还原为原始双字符关键字，以便正确显示和高亮
-      let displayText = text;
-      const placeholderMap: Record<string, string> = {
-        '⚙': '金肖',
-        '⚘': '木肖',
-        '⚡': '水肖',
-        '⚗': '火肖',
-        '⚛': '土肖',
-        '⚐': '红肖',
-        '⚑': '蓝肖',
-        '⚒': '绿肖',
-        '⚔': '前肖',
-        '⚕': '后肖',
-      };
-      Object.entries(placeholderMap).forEach(([placeholder, original]) => {
-        displayText = displayText.replace(new RegExp(placeholder, 'g'), original);
-      });
-
-      // Updated regex to capture multi-digit tails like "246尾", "x不中" prefix, "拖" keyword, combination types, and Five Elements
-      const parts = displayText.split(/(三中三二中二|二中二三中三|三中三|二中二|特碰|特肖|平码|独平|平?\d+尾|\d+头|\d{1,2}|[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑]|红单|红双|蓝单|蓝双|绿单|绿双|单|双|大|小|红|绿|蓝|家|野|男|女|天|地|吉|凶|美|丑|合单|合双|[五六七八九十]{1,2}不中|\d{1,2}不中|拖|红波|蓝波|绿波|大数|小数|单数|双数|金肖|木肖|水肖|火肖|土肖|红肖|蓝肖|绿肖|前肖|后肖|金|木|水|火|土|不要|其他各|其他)/);
-      const drawNums = context.drawNumbers || [];
-      const normalNums = drawNums.slice(0, 6);
-      const specialNum = drawNums[6];
-      const winningZodiacsNormal = normalNums.map((n: any) => getZodiacFromNumber(n as number)).filter(Boolean);
-      const winningZodiacSpecial = getZodiacFromNumber(specialNum as number);
-      const winningTails = drawNums.map((n: any) => (n === '' ? -1 : (n as number) % 10)).filter((t: number) => t !== -1);
-      const specialTail = specialNum !== '' ? (specialNum as number) % 10 : -1;
-
-      let isTeXiaoContext = false;
-      let isCombinationContext = false;
-
-      // 🔴 核心修复：将特征下注别名规范（如 "蓝波"、"小数"、"双数"、"单数"、"大数"）与其核心简写（"蓝"、"小"、"双"、"单"、"大"）做对齐，
-      // 以免在前台通过 parts.map 分隔后，"蓝波" 被分成 "蓝" 和 "波"（或因匹配顺序被其他分支吃掉），确保它们同样可以触发 checkIsWinner 字体变红。
-      // 在 checkIsWinner(part, context) 内部，原先仅处理了 "单", "双" 简写，此处我们可以为 "蓝波"、"大数" 等在 render 之前做别名对齐以触发检测，
-      // 或者在 checkIsWinner 本身已经包含 "蓝波", "大数" 的情况下，确保 split 的正则能精准切割出来。
-      // 正则本身：(红波|蓝波|绿波|大数|小数|单数|双数|合单|合双) 已包含。
-      // 我们在 parts.map 里面需要保证如果 part 是 "波"、"数" 等没有被分割吞噬，
-      // 实际上 text.split 将 "蓝波" 切分为了 "蓝波" (整体)，
-      // 检查 parts.map 内部：
-      // } else if (['单', '双', '大', '小', '红', '绿', '蓝', '红单', '红双', '蓝单', '蓝双', '绿单', '绿双', '家', '野', '男', '女', '天', '地', '吉', '凶', '美', '丑', '合单', '合双', '红波', '蓝波', '绿波', '大数', '小数', '单数', '双数'].includes(part)) {
-      // 为什么不红？因为 checkIsWinner(part, context) 内部对 "蓝波" (attr) 的匹配使用了 checkSpecialAttributeWinner。
-      // 让我们核对 checkIsWinner(part, context) 内部对 WinningContext 属性的支持。
-      // 由于 checkIsWinner 已经调用了 checkSpecialAttributeWinner(part, specialNum)，并且 drawNumbers[6] 是有的。
-      // 那么不红的原因很有可能是：当 part 为例如 "蓝波"、"小数"、"双数" 时，由于 checkIsWinner 接收的 context 是：
-      // context = { drawNumbers: currentLotteryType ? drawNumbers[currentLotteryType] : [], isLocked: ... }
-      // 此时如果是订单页（currentPage === 'order'），它的 drawNumbers 有可能在 renderHighlightedText 中获取时，
-      // 并没有传入正确的当前彩种，或者 context 中 drawNumbers[6] 的值是空的。
-      // 如果已开奖并锁定，checkIsWinner(part, context) 应该返回 true。
-      // 另一个可能原因是在订单列表表格中展示中奖时，renderHighlightedText 传入的 part 没有完全在 list 中，
-      // 或者 split 正则对某些特定字符切割有问题。例如："小数200 31各40" 中的 "小数" 如果没有被正确切割出来，它就无法进入这个分支。
-      // 我们来确保 checkIsWinner 准确执行，并在 part 含有简写如 "单", "双"、"大", "小" 等与 specialAttribute 正确对应。
-      // 让我们确认 `checkIsWinner` 在 `winningCalculator.ts` 中的实现。
-      return parts.map((part, partIdx) => {
-        if (!part) return null;
-        
-        if (part === '不要') {
-          return <span key={partIdx} className="text-stone-400 font-medium mx-0.5">{part}</span>;
-        }
-
-        if (part === '其他各' || part === '其他') {
-          return <span key={partIdx} className="text-stone-400 font-medium mx-0.5">{part}</span>;
-        }
-
-        if (['三中三二中二', '二中二三中三', '三中三', '二中二', '特碰'].includes(part)) {
-          isCombinationContext = true;
-          return <span key={partIdx} className="text-emerald-600 font-bold">{part}</span>;
-        }
-
-        if (part === '特肖') {
-          isTeXiaoContext = true;
-          return <span key={partIdx} className="text-red-600 font-bold">{part}</span>;
-        }
-
-        if (part === '拖') {
-          return <span key={partIdx} className="text-stone-400 font-medium mx-0.5">{part}</span>;
-        }
-
-        if (context.isLocked && drawNums.length >= 7) {
-          if (/^\d{1,2}$/.test(part)) {
-            const num = parseInt(part);
-            if (num === specialNum) {
-              return <span key={partIdx} className="text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded">{part}</span>;
-            } else if (normalNums.includes(num)) {
-              return <span key={partIdx} className="text-blue-600 font-black underline decoration-2 underline-offset-4 bg-blue-50 px-0.5 rounded">{part}</span>;
-            }
-          } else if (part.endsWith('尾')) {
-            const tailMatch = part.match(/(\d+)尾/);
-            if (tailMatch) {
-              const tailDigits = tailMatch[1].split('');
-              const isFlat = part.startsWith('平');
-              
-              return (
-                <span key={partIdx} className="inline-flex items-center">
-                  {isFlat && <span>平</span>}
-                  {tailDigits.map((digit, dIdx) => {
-                    const d = parseInt(digit);
-                    const isSpecialWin = d === specialTail;
-                    const isNormalWin = winningTails.includes(d) && d !== specialTail;
-                    
-                    let colorClass = "";
-                    if (isSpecialWin) {
-                      colorClass = "text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded";
-                    } else if (isNormalWin || (isCombinationContext || isFlat) && winningTails.includes(d)) {
-                      colorClass = "text-blue-600 font-black underline decoration-2 underline-offset-4 bg-blue-50 px-0.5 rounded";
-                    }
-                    
-                    return (
-                      <span key={dIdx} className={colorClass}>
-                        {digit}
-                      </span>
-                    );
-                  })}
-                  <span className={tailDigits.some(d => parseInt(d) === specialTail) ? "text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded" : tailDigits.some(d => winningTails.includes(parseInt(d))) ? "text-blue-600 font-black underline decoration-2 underline-offset-4 bg-blue-50 px-0.5 rounded" : ""}>
-                    尾
-                  </span>
-                </span>
-              );
-            }
-          } else if (part === '平码' || part === '独平') {
-            return <span key={partIdx} className="text-blue-600 font-bold">{part}</span>;
-          } else if (zodiacs.includes(part)) {
-            if (part === winningZodiacSpecial) {
-              return <span key={partIdx} className="text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded">{part}</span>;
-            } else if (!isTeXiaoContext && winningZodiacsNormal.includes(part)) {
-              return <span key={partIdx} className="text-blue-600 font-black underline decoration-2 underline-offset-4 bg-blue-50 px-0.5 rounded">{part}</span>;
-            }
-          } else if (['单', '双', '大', '小', '红', '绿', '蓝', '红单', '红双', '蓝单', '蓝双', '绿单', '绿双', '家', '野', '男', '女', '天', '地', '吉', '凶', '美', '丑', '合单', '合双', '红波', '蓝波', '绿波', '大数', '小数', '单数', '双数'].includes(part)) {
-            if (checkIsWinner(part, context)) {
-              return <span key={partIdx} className="text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded">{part}</span>;
-            }
-          } else if (['金', '木', '水', '火', '土'].includes(part)) {
-            const numbersInElement = fiveElements[part];
-            const hasSpecial = numbersInElement.includes(specialNum as number);
-            const hasNormal = numbersInElement.some(n => normalNums.includes(n));
-
-            if (hasSpecial) {
-              return <span key={partIdx} className="text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded">{part}</span>;
-            } else if (hasNormal) {
-              return <span key={partIdx} className="text-blue-600 font-black underline decoration-2 underline-offset-4 bg-blue-50 px-0.5 rounded">{part}</span>;
-            }
-          } else if (part.endsWith('肖') && part.length === 2) {
-            // 处理生肖属性：金肖、木肖、水肖、火肖、土肖、红肖、蓝肖、绿肖、前肖、后肖
-            const attrChar = part[0];
-            let attrZodiacs: string[] = [];
-
-            if (attrChar === '金') attrZodiacs = metalZodiacs;
-            else if (attrChar === '木') attrZodiacs = woodZodiacs;
-            else if (attrChar === '水') attrZodiacs = waterZodiacs;
-            else if (attrChar === '火') attrZodiacs = fireZodiacs;
-            else if (attrChar === '土') attrZodiacs = earthZodiacs_Zodiac;
-            else if (attrChar === '红') attrZodiacs = redZodiacs;
-            else if (attrChar === '蓝') attrZodiacs = blueZodiacs;
-            else if (attrChar === '绿') attrZodiacs = greenZodiacs;
-            else if (attrChar === '前') attrZodiacs = frontZodiacs;
-            else if (attrChar === '后') attrZodiacs = backZodiacs;
-
-            if (attrZodiacs.length > 0) {
-              // 检查特码是否属于该生肖属性
-              const hasSpecial = attrZodiacs.includes(winningZodiacSpecial);
-              // 检查正码是否有属于该生肖属性的
-              const hasNormal = attrZodiacs.some(z => winningZodiacsNormal.includes(z));
-
-              if (hasSpecial) {
-                return <span key={partIdx} className="text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded">{part}</span>;
-              } else if (hasNormal) {
-                return <span key={partIdx} className="text-blue-600 font-black underline decoration-2 underline-offset-4 bg-blue-50 px-0.5 rounded">{part}</span>;
-              }
-            }
-          } else if (/^\d+头$/.test(part)) {
-            // 头路下注高亮：展开对应号码范围，检查特码或正码
-            const headDigits = part.replace('头', '').split('');
-            const headNums: number[] = [];
-            headDigits.forEach((d: string) => {
-              const digit = parseInt(d);
-              if (digit === 0) {
-                for (let i = 1; i <= 9; i++) headNums.push(i);
-              } else if (digit >= 1 && digit <= 4) {
-                for (let i = digit * 10; i < (digit + 1) * 10 && i <= 49; i++) headNums.push(i);
-              }
-            });
-            const hasSpecial = headNums.includes(specialNum as number);
-            const hasNormal = headNums.some((n: number) => normalNums.includes(n));
-            if (hasSpecial) {
-              return <span key={partIdx} className="text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded">{part}</span>;
-            } else if (hasNormal) {
-              return <span key={partIdx} className="text-blue-600 font-black underline decoration-2 underline-offset-4 bg-blue-50 px-0.5 rounded">{part}</span>;
-            }
-          }
-        }
-        return <span key={partIdx}>{part}</span>;
-      });
-    }
-  };
+  }, [renderBetContent]);
 
   const renderHighlightedInput = (text: string, validPhrases: string[] = [], invalidPhrases: string[] = []) => {
     if (!text) return null;
