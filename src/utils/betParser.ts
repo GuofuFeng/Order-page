@@ -2229,6 +2229,9 @@ export const parseBetInput = (inputText: string, replacements?: TextReplacement[
   applyReplacement(/(?<=[马蛇龙兔虎牛鼠猪狗鸡猴羊])\s*[bB](?=\s*\d)/g, () => '包'); // 马b20
   applyReplacement(/包(?=红波|蓝波|绿波|大数|小数|单数|双数|单|双|大|小|红单|红双|蓝单|蓝双|录单|录双|录单|录双|绿单|绿双|合单|合双)/g, () => ' ');
   applyReplacement(/(\d+)尾平/g, (match, d) => `平${d}尾`);
+  // 移除尾数/头数数字之间的点号分隔符：3.6尾→36尾，3.5.0.6四连尾→3506四连尾，平3.6尾→平36尾
+  // 使用 (?<!\d)(\d)\. 确保只处理独立单个数字（尾号是0-9），不影响金额小数点（如10.5中的10是两位数）
+  applyReplacement(/(?<!\d)(\d)\.(?=\d)/g, (_, d) => d);
   applyReplacement(/([马蛇龙兔虎牛鼠猪狗鸡猴羊家野⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕]{2,12})[拖拖](\d+)/g, (match, z, d) => `${z}连${d}`);
   applyReplacement(/[xX×]/g, () => '各');
 
