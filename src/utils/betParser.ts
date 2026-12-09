@@ -199,9 +199,9 @@ export const REGEX_MULTI_ZODIAC_MULTI_GROUP = new RegExp(BOUNDARY + '([二三四
 export const REGEX_NOT_IN = new RegExp(BOUNDARY_STRICT + '(\\d+|[一二三四五六七八九十]+)(?:不中|中)[^马蛇龙兔虎牛鼠猪狗鸡猴羊\\d\\n\\r]*?([马蛇龙兔虎牛鼠猪狗鸡猴羊\\d]+(?:[\\s,，。；;.、/\\-*\\+]+[马蛇龙兔虎牛鼠猪狗鸡猴羊\\d]+)*)[^马蛇龙兔虎牛鼠猪狗鸡猴羊\\d\\n\\r]*?(?:各|每|买|压|个)?[^\\d\\n\\r]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
 export const REGEX_NOT_IN_REVERSE = new RegExp(BOUNDARY_STRICT + '([马蛇龙兔虎牛鼠猪狗鸡猴羊\\d]+(?:[\\s,，。；;.、/\\-*\\+]+[马蛇龙鼠猪狗鸡猴羊\\d]+)*)[^马蛇龙兔虎牛鼠猪狗鸡猴羊\\d\\n\\r]*?(\\d+|[一二三四五六七八九十]+)(?:不中|中)[^\\d\\n\\r]*?(?:各|每|买|压|个)?[^\\d\\n\\r]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
 export const REGEX_NOT_IN_TAIL = new RegExp(BOUNDARY_STRICT + '((?:\\d(?:[\\s,，。；;.、/\\-*\\+]+|(?=尾)))+)尾[^\\d\\n\\r]*?(\\d+|[一二三四五六七八九十]+)(?:不中|中)[^\\d\\n\\r]*?(?:各|每|买|压|个)?[^\\d\\n\\r]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
-export const REGEX_BAO = new RegExp(BOUNDARY + '(?:(?:包肖|包|特码|特)[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?([马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕]+)|([马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕]+)[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(?:包肖|包|特码|特))(?:[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(各|每|买|压|个))?[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
-export const REGEX_TE_XIAO = new RegExp(BOUNDARY + '(?:(?:特肖)[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?([马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕]+)|([马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕]+)[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(?:特肖))(?:[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(各|每|买|压|个))?[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
-export const REGEX_PING = new RegExp(BOUNDARY + '(?:(?:平特一肖|平特肖|平特|平肖|平)[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?([马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕]+)|([马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕]+)[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(?:平特一肖|平特肖|平特|平肖|平))(?:[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(各|每|买|压|个))?[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
+export const REGEX_BAO = new RegExp(BOUNDARY + '(?:(?:包肖|包|特码|特)[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?([马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕](?:[\\s,，。；;.、/\\-*\\+]*[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕])*)|([马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕](?:[\\s,，。；;.、/\\-*\\+]*[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕])*)[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(?:包肖|包|特码|特))(?:[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(各|每|买|压|个))?[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)[^\\s\\n\\r]*?(?:米|个|元|块|斤|文|闷)?', 'g');
+export const REGEX_TE_XIAO = new RegExp(BOUNDARY + '(?:(?:特肖)[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?([马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕](?:[\\s,，。；;.、/\\-*\\+]*[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕])*)|([马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕](?:[\\s,，。；;.、/\\-*\\+]*[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕])*)[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(?:特肖))(?:[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(各|每|买|压|个))?[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)[^\\s\\n\\r]*?(?:米|个|元|块|斤|文|闷)?', 'g');
+export const REGEX_PING = new RegExp(BOUNDARY + '(?:(?:平特一肖|平特肖|平特|平肖|平)[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?([马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕](?:[\\s,，。；;.、/\\-*\\+]*[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕])*)|([马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕](?:[\\s,，。；;.、/\\-*\\+]*[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕])*)[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(?:平特一肖|平特肖|平特|平肖|平))(?:[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(各|每|买|压|个))?[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)[^\\s\\n\\r]*?(?:米|个|元|块|斤|文|闷)?', 'g');
 export const REGEX_TAIL = new RegExp(BOUNDARY + '(?:平特|平)(\\d+)尾[^\\d]*?(?:各|每|买|压|个)?[^\\d]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
 export const REGEX_FIVE_ELEMENTS = new RegExp(BOUNDARY + '([金木水火土](?:[\\s,，。；;.、/\\\\\\-+&|\\*]*[金木水火土]|[金木水火土]|[\\u4e00-\\u9fa5])*?)[^金木水火土\\d\\n\\r]*?(?:各|每|买|压|个)?[^金木水火土\\d\\n\\r]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?' + LOOKAHEAD_LOOSE, 'g');
 // 新增：匹配单独的生肖属性占位符（如"金肖各10"被替换为"⚙各10"）
@@ -225,7 +225,7 @@ export const REGEX_EXCLUSION = new RegExp(
   'g'
 );
 
-export const REGEX_EACH = new RegExp(BOUNDARY_STRICT + NOISE_PREFIX + '(?:各号|每号|各|每|买|压|个|下注)[^\\d]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?' + LOOKAHEAD_LOOSE, 'g');
+export const REGEX_EACH = new RegExp(BOUNDARY_STRICT + NOISE_PREFIX + '(?:各号|每号|各|每|买|压|个|下注)[^\\d]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)[^\\s\\n\\r]*?(?:米|个|元|块|斤|文|闷)?' + LOOKAHEAD_LOOSE, 'g');
 
 export const REGEX_RANGE_EACH = new RegExp(
   BOUNDARY_STRICT +
@@ -236,6 +236,7 @@ export const REGEX_RANGE_EACH = new RegExp(
   '(各号|每号|各组|每组|每组各|各|每|买|压|个|下注)' +
   '[\\s]*' +
   '(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)' +
+  '[^\\s\\n\\r]*?' +
   '(?:元|块|米|个|斤|文|闷)?' +
   LOOKAHEAD_LOOSE,
   'g'
@@ -709,7 +710,9 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
         const zodiacStr = groups[1];
         const amt = chineseToNumber(groups[2]);
         const selectedZodiacs = expandZodiacs(zodiacStr);
-        const bet = { zodiacs: selectedZodiacs, amount: amt };
+        // 对生肖进行去重，确保复式计算时重复的生肖只计算一次
+        const uniqueZodiacs = Array.from(new Set(selectedZodiacs));
+        const bet = { zodiacs: uniqueZodiacs, amount: amt };
         item.sixZodiacBets.push(bet);
         item.total = amt;
         result.parsedSixZodiacBets.push(bet);
@@ -720,7 +723,9 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
         const zodiacStr = groups[1];
         const amt = chineseToNumber(groups[2]);
         const selectedZodiacs = expandZodiacs(zodiacStr);
-        const bet = { zodiacs: selectedZodiacs, amount: amt };
+        // 对生肖进行去重，确保复式计算时重复的生肖只计算一次
+        const uniqueZodiacs = Array.from(new Set(selectedZodiacs));
+        const bet = { zodiacs: uniqueZodiacs, amount: amt };
         item.fiveZodiacBets.push(bet);
         item.total = amt;
         result.parsedFiveZodiacBets.push(bet);
@@ -731,7 +736,9 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
         const zodiacStr = groups[1];
         const amt = chineseToNumber(groups[2]);
         const selectedZodiacs = expandZodiacs(zodiacStr);
-        const bet = { zodiacs: selectedZodiacs, amount: amt };
+        // 对生肖进行去重，确保复式计算时重复的生肖只计算一次
+        const uniqueZodiacs = Array.from(new Set(selectedZodiacs));
+        const bet = { zodiacs: uniqueZodiacs, amount: amt };
         item.fourZodiacBets.push(bet);
         item.total = amt;
         result.parsedFourZodiacBets.push(bet);
@@ -759,13 +766,15 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
                        count2Str === '六' || count2Str === '6' ? 6 : 2;
         
         const selectedZodiacs = expandZodiacs(zodiacStr);
-        
+        // 对生肖进行去重，确保复式计算时重复的生肖只计算一次
+        const uniqueZodiacs = Array.from(new Set(selectedZodiacs));
+
         // First part: count1-zodiac bet
-        if (selectedZodiacs.length >= count1) {
-          const combs = getCombinations<string>(selectedZodiacs, count1);
+        if (uniqueZodiacs.length >= count1) {
+          const combs = getCombinations<string>(uniqueZodiacs, count1);
           const isXiaoOnly = type1Str === '肖';
-          const bet: MultiZodiacBet = { 
-            zodiacs: selectedZodiacs, 
+          const bet: MultiZodiacBet = {
+            zodiacs: uniqueZodiacs,
             amount: amt,
             type: `${count1}${isXiaoOnly ? '肖' : '连'}`,
             tuoCount: combs.length,
@@ -788,11 +797,11 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
         }
         
         // Second part: count2-zodiac bet
-        if (selectedZodiacs.length >= count2) {
-          const combs = getCombinations<string>(selectedZodiacs, count2);
+        if (uniqueZodiacs.length >= count2) {
+          const combs = getCombinations<string>(uniqueZodiacs, count2);
           const isXiaoOnly = type2Str === '肖';
-          const bet: MultiZodiacBet = { 
-            zodiacs: selectedZodiacs, 
+          const bet: MultiZodiacBet = {
+            zodiacs: uniqueZodiacs,
             amount: amt,
             type: `${count2}${isXiaoOnly ? '肖' : '连'}`,
             tuoCount: combs.length,
@@ -851,6 +860,8 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
 
         zodiacGroups.forEach(zStr => {
           const selectedZodiacs = expandZodiacs(zStr);
+          // 对生肖进行去重，确保复式计算时重复的生肖只计算一次
+          const uniqueZodiacs = Array.from(new Set(selectedZodiacs));
 
           // 🔴 动态连数匹配：如果未显式指定数字（如仅写了 "连肖"、"连"），则以该组生肖的实际字符个数作为连数
           let count = 2;
@@ -861,16 +872,16 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
                     countStr === '五' || countStr === '5' ? 5 :
                     countStr === '六' || countStr === '6' ? 6 : 2;
           } else {
-            count = selectedZodiacs.length;
+            count = uniqueZodiacs.length;
           }
 
-          if (selectedZodiacs.length >= count && count >= 2) {
-            const combs = getCombinations<string>(selectedZodiacs, count);
-            const isCompound = selectedZodiacs.length > count;
+          if (uniqueZodiacs.length >= count && count >= 2) {
+            const combs = getCombinations<string>(uniqueZodiacs, count);
+            const isCompound = uniqueZodiacs.length > count;
 
             if (isCompound) {
               const bet: MultiZodiacBet = {
-                zodiacs: selectedZodiacs,
+                zodiacs: uniqueZodiacs,
                 amount: amt,
                 type: `${count}${isLian ? '连' : '肖'}`,
                 tuoCount: combs.length,
@@ -892,13 +903,13 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
               item.total += amt * combs.length;
             } else {
               // 🔴 核心修复：即使复式连数等于生肖数，也直接作为组合存储（把自身作为唯一组合放入 tuoGroups 中），
-              // 这样前台下箭头渲染引擎在做 filter 展开时，能统一将“复式X连就是自身”的情况也以组合列表全部优雅展示出来！
+              // 这样前台下箭头渲染引擎在做 filter 展开时，能统一将”复式X连就是自身”的情况也以组合列表全部优雅展示出来！
               const bet: MultiZodiacBet = {
-                zodiacs: selectedZodiacs,
+                zodiacs: uniqueZodiacs,
                 amount: amt,
                 type: `${count}${isLian ? '连' : '肖'}`,
                 tuoCount: 1,
-                tuoGroups: [selectedZodiacs]
+                tuoGroups: [uniqueZodiacs]
               };
               if (isXiaoOnly && count === 4) {
                 item.fourZodiacBets.push(bet);
@@ -924,27 +935,29 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
       case 'MULTI_ZODIAC_V2': {
         const zodiacStr = groups[1];
         const featurePart = groups[2];
-        
+
         const selectedZodiacs = expandZodiacs(zodiacStr);
+        // 对生肖进行去重，确保复式计算时重复的生肖只计算一次
+        const uniqueZodiacs = Array.from(new Set(selectedZodiacs));
 
         // Extract count from featurePart
-        let count = selectedZodiacs.length;
+        let count = uniqueZodiacs.length;
         const countMatch = featurePart.match(/([二三四五六七八九十2-9]|10|两)/);
         if (countMatch) {
           const countStr = countMatch[1];
           count = isNaN(parseInt(countStr)) ? chineseToNumber(countStr) : parseInt(countStr);
         }
-        
+
         const amt = chineseToNumber(groups[3]);
         const isXiaoOnly = featurePart.includes('肖') && !featurePart.includes('连');
-        
-        if (selectedZodiacs.length >= count) {
-          const combs = getCombinations<string>(selectedZodiacs, count);
-          const isCompound = selectedZodiacs.length > count;
-          
+
+        if (uniqueZodiacs.length >= count) {
+          const combs = getCombinations<string>(uniqueZodiacs, count);
+          const isCompound = uniqueZodiacs.length > count;
+
           if (isCompound) {
             const bet: MultiZodiacBet = {
-              zodiacs: selectedZodiacs,
+              zodiacs: uniqueZodiacs,
               amount: amt,
               type: `${count}${isXiaoOnly ? '肖' : '连'}`,
               tuoCount: combs.length,
@@ -967,11 +980,11 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
           } else {
             // 🔴 核心修复：即使复式连数等于生肖数，也直接作为组合存储，这样能点击下箭头进行列表展示自身
             const bet: MultiZodiacBet = {
-              zodiacs: selectedZodiacs,
+              zodiacs: uniqueZodiacs,
               amount: amt,
               type: `${count}${isXiaoOnly ? '肖' : '连'}`,
               tuoCount: 1,
-              tuoGroups: [selectedZodiacs]
+              tuoGroups: [uniqueZodiacs]
             };
             if (isXiaoOnly && count === 4) {
               item.fourZodiacBets.push(bet);
@@ -1002,20 +1015,22 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
                       countStr === '六' || countStr === '6' ? 6 : 2;
         const content = groups[4];
 
-        // 🔴 放宽连接符以完美支持 “猪蛇各100”、“猪蛇各组100”等连接词
+        // 🔴 放宽连接符以完美支持 “猪蛇各100”、”猪蛇各组100”等连接词
         const innerRegex = /(?:\s*)((?:[马蛇龙兔虎牛鼠猪狗鸡猴羊家野][\\s,，。；;.、/\-*]*){2,12})[^\\d\\n\\r]*?(\d+(?:\.\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:元|块|米|个|元|块|斤|文|闷)?/g;
         let m;
         while ((m = innerRegex.exec(content)) !== null) {
           const zodiacStr = m[1];
           const amt = chineseToNumber(m[2]);
           const zodiacsInEntry = expandZodiacs(zodiacStr);
-          if (zodiacsInEntry.length >= count) {
-            const combs = getCombinations<string>(zodiacsInEntry, count);
-            const isCompound = zodiacsInEntry.length > count;
+          // 对生肖进行去重，确保复式计算时重复的生肖只计算一次
+          const uniqueZodiacs = Array.from(new Set(zodiacsInEntry));
+          if (uniqueZodiacs.length >= count) {
+            const combs = getCombinations<string>(uniqueZodiacs, count);
+            const isCompound = uniqueZodiacs.length > count;
 
             if (isCompound) {
               const bet: MultiZodiacBet = {
-                zodiacs: zodiacsInEntry,
+                zodiacs: uniqueZodiacs,
                 amount: amt,
                 type: `${count}${isXiaoOnly ? '肖' : '连'}`,
                 tuoCount: combs.length,
@@ -1038,11 +1053,11 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
             } else {
               // 🔴 核心修复：即使复式连数等于生肖数，也直接作为组合存储，这样能点击下箭头进行列表展示自身
               const bet: MultiZodiacBet = {
-                zodiacs: zodiacsInEntry,
+                zodiacs: uniqueZodiacs,
                 amount: amt,
                 type: `${count}${isXiaoOnly ? '肖' : '连'}`,
                 tuoCount: 1,
-                tuoGroups: [zodiacsInEntry]
+                tuoGroups: [uniqueZodiacs]
               };
               if (isXiaoOnly && count === 4) {
                 item.fourZodiacBets.push(bet);
@@ -1068,7 +1083,9 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
         const zodiacStr = groups[1];
         const amt = chineseToNumber(groups[2]);
         const selectedZodiacs = expandZodiacs(zodiacStr);
-        const bet = { zodiacs: selectedZodiacs, amount: amt };
+        // 对生肖进行去重，确保复式计算时重复的生肖只计算一次
+        const uniqueZodiacs = Array.from(new Set(selectedZodiacs));
+        const bet = { zodiacs: uniqueZodiacs, amount: amt };
         item.multiZodiacBets.push(bet);
         item.total = amt;
         result.parsedMultiZodiacBets.push(bet);
@@ -1084,13 +1101,15 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
         const zodiacStr = groups[2];
         const amt = chineseToNumber(groups[3]);
         const selectedZodiacs = expandZodiacs(zodiacStr);
-        if (selectedZodiacs.length >= count) {
-          const combs = getCombinations<string>(selectedZodiacs, count);
-          const isCompound = selectedZodiacs.length > count;
-          
+        // 对生肖进行去重，确保复式计算时重复的生肖只计算一次
+        const uniqueZodiacs = Array.from(new Set(selectedZodiacs));
+        if (uniqueZodiacs.length >= count) {
+          const combs = getCombinations<string>(uniqueZodiacs, count);
+          const isCompound = uniqueZodiacs.length > count;
+
           if (isCompound) {
             const bet: MultiZodiacBet = {
-              zodiacs: selectedZodiacs,
+              zodiacs: uniqueZodiacs,
               amount: amt,
               type: `${count}连`,
               tuoCount: combs.length,
@@ -1145,22 +1164,27 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
 
         const baseZodiacs = getZodiacTokens(match.type === 'TUO_ZODIAC_V3' ? groups[1] : groups[2]);
         const trailingZodiacs = getZodiacTokens(match.type === 'TUO_ZODIAC_V3' ? groups[2] : groups[3]);
+        // 对生肖进行去重，确保复式计算时重复的生肖只计算一次
+        const uniqueBaseZodiacs = Array.from(new Set(baseZodiacs));
+        // 对拖肖进行去重，并且过滤掉与基础生肖重复的部分
+        const baseSet = new Set(uniqueBaseZodiacs);
+        const uniqueTrailingZodiacs = Array.from(new Set(trailingZodiacs)).filter(z => !baseSet.has(z));
         const countStr = match.type === 'TUO_ZODIAC_V3' ? groups[3] : groups[1];
         const count = isNaN(parseInt(countStr)) ? chineseToNumber(countStr) : parseInt(countStr);
         const amt = chineseToNumber(match.type === 'TUO_ZODIAC_V3' ? groups[4] : groups[4]);
-        
-        const needed = count - baseZodiacs.length;
-        if (needed > 0 && trailingZodiacs.length >= needed) {
-          const combs = getCombinations<string>(trailingZodiacs, needed);
+
+        const needed = count - uniqueBaseZodiacs.length;
+        if (needed > 0 && uniqueTrailingZodiacs.length >= needed) {
+          const combs = getCombinations<string>(uniqueTrailingZodiacs, needed);
           const bet: MultiZodiacBet = {
-            zodiacs: [...baseZodiacs, ...trailingZodiacs],
+            zodiacs: [...uniqueBaseZodiacs, ...uniqueTrailingZodiacs],
             amount: amt,
             type: `${count}连`,
             isTuo: true,
-            tuoBase: baseZodiacs.join(''),
-            tuoFollowers: trailingZodiacs.join(''),
+            tuoBase: uniqueBaseZodiacs.join(''),
+            tuoFollowers: uniqueTrailingZodiacs.join(''),
             tuoCount: combs.length,
-            tuoGroups: combs.map(c => [...baseZodiacs, ...c])
+            tuoGroups: combs.map(c => [...uniqueBaseZodiacs, ...c])
           };
           item.multiZodiacBets.push(bet);
           item.total += amt * combs.length;
