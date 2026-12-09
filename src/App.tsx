@@ -2224,7 +2224,7 @@ export default function App() {
 
       function processBetContent(text: string, context: any, richText: any[]) {
         // Updated regex to capture multi-digit tails like "246尾"
-        const parts = text.split(/(平?\d+尾|\d{1,2}|[马蛇龙兔虎牛鼠猪狗鸡猴羊]|红单|红双|蓝单|蓝双|绿单|绿双|单|双|大|小|红|绿|蓝)/);
+        const parts = text.split(/(平?\d+尾|\d+头|\d{1,2}|[马蛇龙兔虎牛鼠猪狗鸡猴羊]|红单|红双|蓝单|蓝双|绿单|绿双|单|双|大|小|红|绿|蓝)/);
         const drawNums = context.drawNumbers || [];
         const normalNums = drawNums.slice(0, 6);
         const specialNum = drawNums[6];
@@ -2251,9 +2251,9 @@ export default function App() {
               if (tailMatch) {
                 const tailDigits = tailMatch[1].split('');
                 const isFlat = part.startsWith('平');
-                
+
                 if (isFlat) richText.push({ text: '平' });
-                
+
                 tailDigits.forEach(digit => {
                   const d = parseInt(digit);
                   const isWinning = isFlat ? winningTails.includes(d) : d === specialTail;
@@ -2262,12 +2262,33 @@ export default function App() {
                     font: isWinning ? { color: { argb: isFlat ? 'FF0000FF' : 'FFFF0000' }, bold: true, underline: true } : undefined
                   });
                 });
-                
+
                 const isTailWinning = isFlat ? winningTails.some(d => tailDigits.includes(d.toString())) : tailDigits.includes(specialTail.toString());
                 richText.push({
                   text: '尾',
                   font: isTailWinning ? { color: { argb: isFlat ? 'FF0000FF' : 'FFFF0000' }, bold: true, underline: true } : undefined
                 });
+              } else {
+                richText.push({ text: part });
+              }
+            } else if (/^\d+头$/.test(part)) {
+              // 头路下注高亮（Excel）
+              const headDigits = part.replace('头', '').split('');
+              const headNums: number[] = [];
+              headDigits.forEach((d: string) => {
+                const digit = parseInt(d);
+                if (digit === 0) {
+                  for (let i = 1; i <= 9; i++) headNums.push(i);
+                } else if (digit >= 1 && digit <= 4) {
+                  for (let i = digit * 10; i < (digit + 1) * 10 && i <= 49; i++) headNums.push(i);
+                }
+              });
+              const hasSpecial = headNums.includes(specialNum as number);
+              const hasNormal = headNums.some((n: number) => normalNums.includes(n));
+              if (hasSpecial) {
+                richText.push({ text: part, font: { color: { argb: 'FFFF0000' }, bold: true, underline: true } });
+              } else if (hasNormal) {
+                richText.push({ text: part, font: { color: { argb: 'FF0000FF' }, bold: true, underline: true } });
               } else {
                 richText.push({ text: part });
               }
@@ -2656,7 +2677,7 @@ export default function App() {
       });
 
       // Updated regex to capture multi-digit tails like "246尾", "x不中" prefix, "拖" keyword, combination types, and Five Elements
-      const parts = displayText.split(/(三中三二中二|二中二三中三|三中三|二中二|特碰|特肖|平码|独平|平?\d+尾|\d{1,2}|[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑]|红单|红双|蓝单|蓝双|绿单|绿双|单|双|大|小|红|绿|蓝|家|野|男|女|天|地|吉|凶|美|丑|合单|合双|[五六七八九十]{1,2}不中|\d{1,2}不中|拖|红波|蓝波|绿波|大数|小数|单数|双数|金肖|木肖|水肖|火肖|土肖|红肖|蓝肖|绿肖|前肖|后肖|金|木|水|火|土|不要|其他各|其他)/);
+      const parts = displayText.split(/(三中三二中二|二中二三中三|三中三|二中二|特碰|特肖|平码|独平|平?\d+尾|\d+头|\d{1,2}|[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑]|红单|红双|蓝单|蓝双|绿单|绿双|单|双|大|小|红|绿|蓝|家|野|男|女|天|地|吉|凶|美|丑|合单|合双|[五六七八九十]{1,2}不中|\d{1,2}不中|拖|红波|蓝波|绿波|大数|小数|单数|双数|金肖|木肖|水肖|火肖|土肖|红肖|蓝肖|绿肖|前肖|后肖|金|木|水|火|土|不要|其他各|其他)/);
       const drawNums = context.drawNumbers || [];
       const normalNums = drawNums.slice(0, 6);
       const specialNum = drawNums[6];
@@ -2804,6 +2825,25 @@ export default function App() {
               } else if (hasNormal) {
                 return <span key={partIdx} className="text-blue-600 font-black underline decoration-2 underline-offset-4 bg-blue-50 px-0.5 rounded">{part}</span>;
               }
+            }
+          } else if (/^\d+头$/.test(part)) {
+            // 头路下注高亮：展开对应号码范围，检查特码或正码
+            const headDigits = part.replace('头', '').split('');
+            const headNums: number[] = [];
+            headDigits.forEach((d: string) => {
+              const digit = parseInt(d);
+              if (digit === 0) {
+                for (let i = 1; i <= 9; i++) headNums.push(i);
+              } else if (digit >= 1 && digit <= 4) {
+                for (let i = digit * 10; i < (digit + 1) * 10 && i <= 49; i++) headNums.push(i);
+              }
+            });
+            const hasSpecial = headNums.includes(specialNum as number);
+            const hasNormal = headNums.some((n: number) => normalNums.includes(n));
+            if (hasSpecial) {
+              return <span key={partIdx} className="text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded">{part}</span>;
+            } else if (hasNormal) {
+              return <span key={partIdx} className="text-blue-600 font-black underline decoration-2 underline-offset-4 bg-blue-50 px-0.5 rounded">{part}</span>;
             }
           }
         }
