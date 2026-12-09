@@ -225,7 +225,7 @@ export const REGEX_EXCLUSION = new RegExp(
   'g'
 );
 
-export const REGEX_EACH = new RegExp(BOUNDARY_STRICT + NOISE_PREFIX + '(?:各号|每号|各|每|买|压|个|下注)[^\\d]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)[^\\s\\n\\r]*?(?:米|个|元|块|斤|文|闷)?' + LOOKAHEAD_LOOSE, 'g');
+export const REGEX_EACH = new RegExp(BOUNDARY_STRICT + NOISE_PREFIX + '(?:各号|每号|各|每|买|压|个|下注)[^\\d]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?' + LOOKAHEAD_LOOSE, 'g');
 
 export const REGEX_RANGE_EACH = new RegExp(
   BOUNDARY_STRICT +
@@ -236,7 +236,6 @@ export const REGEX_RANGE_EACH = new RegExp(
   '(各号|每号|各组|每组|每组各|各|每|买|压|个|下注)' +
   '[\\s]*' +
   '(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)' +
-  '[^\\s\\n\\r]*?' +
   '(?:元|块|米|个|斤|文|闷)?' +
   LOOKAHEAD_LOOSE,
   'g'
