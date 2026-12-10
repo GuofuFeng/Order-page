@@ -648,7 +648,7 @@ const BatchImportRow: React.FC<BatchImportRowProps> = ({ row, idx, onUpdate, onI
 const zodiacSet = new Set<string>(zodiacs);
 
 // 注单内容分割正则（只编译一次）
-const BET_CONTENT_SPLIT_REGEX = /(三中三二中二|二中二三中三|三中三|二中二|特碰|特肖|平码|独平|平?\d+尾|\d+头|\d{1,2}|[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑]|红单|红双|蓝单|蓝双|绿单|绿双|单|双|大|小|红|绿|蓝|家|野|男|女|天|地|吉|凶|美|丑|合单|合双|[五六七八九十]{1,2}不中|\d{1,2}不中|拖|红波|蓝波|绿波|大数|小数|单数|双数|金肖|木肖|水肖|火肖|土肖|红肖|蓝肖|绿肖|前肖|后肖|金|木|水|火|土|不要|其他各|其他)/;
+const BET_CONTENT_SPLIT_REGEX = /(三中三二中二|二中二三中三|三中三|二中二|三中二|特碰|特肖|平码|独平|平?\d+尾|\d+头|\d{1,2}|[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑]|红单|红双|蓝单|蓝双|绿单|绿双|单|双|大|小|红|绿|蓝|家|野|男|女|天|地|吉|凶|美|丑|合单|合双|[五六七八九十]{1,2}不中|\d{1,2}不中|拖|红波|蓝波|绿波|大数|小数|单数|双数|金肖|木肖|水肖|火肖|土肖|红肖|蓝肖|绿肖|前肖|后肖|金|木|水|火|土|不要|其他各|其他)/;
 
 // 占位符还原映射（模块级，只创建一次）
 const PLACEHOLDER_RESTORE_MAP: Record<string, string> = {
@@ -696,7 +696,7 @@ function restorePlaceholders(text: string): string {
 }
 
 // 组合类 token Set（O(1) 查找）
-const COMBO_TYPE_TOKENS = new Set(['三中三二中二', '二中二三中三', '三中三', '二中二', '特碰']);
+const COMBO_TYPE_TOKENS = new Set(['三中三二中二', '二中二三中三', '三中三', '二中二', '三中二', '特碰']);
 
 // 特殊属性 token Set（O(1) 查找）
 const SPECIAL_ATTR_TOKENS = new Set([

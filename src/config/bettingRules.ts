@@ -152,6 +152,7 @@ export const MULTIPLIERS = {
   combinationWin: {
     '二中二': 60,
     '三中三': 600,
+    '三中二': 20,
     '特碰': 100
   } as Record<string, number>,
 

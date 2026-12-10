@@ -319,7 +319,7 @@ export const calculateWinAmount = (
     });
   }
 
-  // 9. Combination Win (二中二, 三中三) calculation
+  // 9. Combination Win (二中二, 三中三, 三中二) calculation
   if (combinationWinDeltas) {
     combinationWinDeltas.forEach(bet => {
       if (bet.tuoGroups && bet.tuoGroups.length > 0) {
@@ -335,6 +335,13 @@ export const calculateWinAmount = (
             if (hasSpecial && hasNormal) {
               isWinner = true;
               multiplier = MULTIPLIERS.combinationWin['特碰'];
+            }
+          } else if (bet.type === '三中二') {
+            // 三中二：3个号码中任意2个命中平码即中奖
+            const matched = nums.filter(n => normalNums.includes(n)).length;
+            if (matched >= 2) {
+              isWinner = true;
+              multiplier = MULTIPLIERS.combinationWin['三中二'] || 0;
             }
           } else {
             const allPresent = nums.every(n => normalNums.includes(n));
@@ -361,6 +368,13 @@ export const calculateWinAmount = (
           if (hasSpecial && hasNormal) {
             isWinner = true;
             multiplier = MULTIPLIERS.combinationWin['特碰'];
+          }
+        } else if (bet.type === '三中二') {
+          // 三中二：3个号码中任意2个命中平码即中奖
+          const matched = bet.numbers.filter(n => normalNums.includes(n)).length;
+          if (matched >= 2) {
+            isWinner = true;
+            multiplier = MULTIPLIERS.combinationWin['三中二'] || 0;
           }
         } else {
           const allPresent = bet.numbers.every(n => normalNums.includes(n));
