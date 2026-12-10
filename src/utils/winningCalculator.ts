@@ -551,6 +551,12 @@ export const getWinningDetails = (
               if (hasSpecial && hasNormal) {
                 typeSums[bet.type] = (typeSums[bet.type] || 0) + bet.amount;
               }
+            } else if (bet.type === '三中二') {
+              // 三中二：3个号码中任意2个命中即中奖
+              const matched = nums.filter(n => normalNums.includes(n)).length;
+              if (matched >= 2) {
+                typeSums[bet.type] = (typeSums[bet.type] || 0) + bet.amount;
+              }
             } else if (nums.every(n => normalNums.includes(n))) {
               typeSums[bet.type] = (typeSums[bet.type] || 0) + bet.amount;
             }
@@ -562,6 +568,12 @@ export const getWinningDetails = (
             const otherNum = bet.numbers.find(n => n !== specialNum);
             const hasNormal = otherNum !== undefined && normalNums.includes(otherNum);
             if (hasSpecial && hasNormal) {
+              typeSums[bet.type] = (typeSums[bet.type] || 0) + bet.amount;
+            }
+          } else if (bet.type === '三中二') {
+            // 三中二：3个号码中任意2个命中即中奖
+            const matched = bet.numbers.filter(n => normalNums.includes(n)).length;
+            if (matched >= 2) {
               typeSums[bet.type] = (typeSums[bet.type] || 0) + bet.amount;
             }
           } else if (bet.numbers.every(n => normalNums.includes(n))) {
@@ -746,6 +758,13 @@ export const getWinningBreakdown = (
             if (hasSpecial && hasNormal) {
               breakdown.push({ type: bet.type, amount: bet.amount, multiplier: MULTIPLIERS.combinationWin['特碰'], win: bet.amount * MULTIPLIERS.combinationWin['特碰'] });
             }
+          } else if (bet.type === '三中二') {
+            // 三中二：3个号码中任意2个命中即中奖
+            const matched = nums.filter(n => normalNums.includes(n)).length;
+            if (matched >= 2) {
+              const multiplier = MULTIPLIERS.combinationWin['三中二'] || 0;
+              breakdown.push({ type: bet.type, amount: bet.amount, multiplier, win: bet.amount * multiplier });
+            }
           } else if (nums.every(n => normalNums.includes(n))) {
             const multiplier = MULTIPLIERS.combinationWin[bet.type] || 0;
             breakdown.push({ type: bet.type, amount: bet.amount, multiplier, win: bet.amount * multiplier });
@@ -758,6 +777,13 @@ export const getWinningBreakdown = (
           const hasNormal = otherNum !== undefined && normalNums.includes(otherNum);
           if (hasSpecial && hasNormal) {
             breakdown.push({ type: bet.type, amount: bet.amount, multiplier: MULTIPLIERS.combinationWin['特碰'], win: bet.amount * MULTIPLIERS.combinationWin['特碰'] });
+          }
+        } else if (bet.type === '三中二') {
+          // 三中二：3个号码中任意2个命中即中奖
+          const matched = bet.numbers.filter(n => normalNums.includes(n)).length;
+          if (matched >= 2) {
+            const multiplier = MULTIPLIERS.combinationWin['三中二'] || 0;
+            breakdown.push({ type: bet.type, amount: bet.amount, multiplier, win: bet.amount * multiplier });
           }
         } else if (bet.numbers.every(n => normalNums.includes(n))) {
           const multiplier = MULTIPLIERS.combinationWin[bet.type] || 0;
