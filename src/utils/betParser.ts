@@ -157,8 +157,23 @@ const LOOKAHEAD = '(?=$|[\\s,，。；;.](?:[二三四五2345两]?(?:连肖|连|
 const LOOKAHEAD_LOOSE = '(?=$|[\\s,，。；;.、/！!！?？#特*:\\uff1a=yY¥$€£₩¢]|' + lotteryTypes.join('|') + '|[马蛇龙兔虎牛鼠猪狗鸡猴羊大小单双红绿蓝家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕])';
 const NOISE_PREFIX = '((?:(?!各|每|买|压|个|下注|各号|每号|平(?!码)|复(?!码)|连|拖|三中三|二中二|三中二|特碰|特肖|特码|包肖|包(?!肖)|平特|平肖|不中|六中|五中|四中|六肖|五肖|4中|二尾|三尾|四尾|五尾|两尾|连肖|连尾)[0-9,，。；;.、/ \\t\\+\\-\\(\\)\\[\\]\\{\\}\\*:\\uff1a\\u4e00-\u9fa5])+?)';
 
-// 8. 新增：高优先级“生肖 + 特/包/特码/平/平特 + 金额”正则
+// 8. 新增：高优先级”生肖 + 特/包/特码/平/平特 + 金额”正则
 export const REGEX_ZODIAC_SPECIAL_DIRECT = new RegExp(BOUNDARY + '([马蛇龙兔虎牛鼠猪狗鸡猴羊])(特肖|特码|特|包|平特|平)(\\d+(?:\\.\\d+)?)(?:元|块|米|个)?' + LOOKAHEAD_LOOSE, 'g');
+
+// 8.1 新增：高优先级”三中二在前 + 号码 + 各/每 + 金额”正则
+export const REGEX_THREE_CHOOSE_TWO_PREFIX = new RegExp(
+  BOUNDARY +
+  '(三中二)' +
+  '[^\\d\\n\\r]*?' +
+  '((?:\\d{1,2}[\\s,，。；;.、/\\-*]*){2,}?)' +
+  '[^\\d\\n\\r]*?' +
+  '(各|每|买|压|个)?' +
+  '[^\\d\\n\\r]*?' +
+  '(\\d+(?:\\.\\d+)?)' +
+  '(?:米|个|元|块|斤|文|闷)?' +
+  LOOKAHEAD_LOOSE,
+  'g'
+);
 
 // 9. 新增：高优先级“多组连肖逗号列表 + 连肖关键字 + 各/每 + 金额”正则
 export const REGEX_MULTI_ZODIAC_MULTI_GROUP_POST = new RegExp(
@@ -592,6 +607,7 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
     addMatches(REGEX_COMBINATION_TUO, 'COMBINATION_TUO');
     addMatches(REGEX_COMBINATION_WIN_TUO_MULTI, 'COMBINATION_WIN_TUO_MULTI');
     addMatches(REGEX_COMBINATION_WIN, 'COMBINATION_WIN');
+    addMatches(REGEX_THREE_CHOOSE_TWO_PREFIX, 'THREE_CHOOSE_TWO_PREFIX');
     addMatches(REGEX_FIVE_ZODIAC, 'FIVE_ZODIAC');
     addMatches(REGEX_FOUR_ZODIAC, 'FOUR_ZODIAC');
     addMatches(REGEX_MULTI_ZODIAC_HABIT, 'MULTI_ZODIAC_HABIT');
@@ -1713,21 +1729,19 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
 
         types.forEach(type => {
           const typeItem = createEmptyBetItem(`${typeStart || ''}${numsStr}${typeEnd || ''}${groups[4]}`);
-          const count = type === '三中三' ? 3 : type === '三中二' ? 2 : 2;
 
-          if (uniqueNumbers.length === count) {
-            // Single bet
-            const bet = { type, numbers: uniqueNumbers, amount: amt };
-            typeItem.combinationWinBets.push(bet);
-            typeItem.total += amt;
-            result.parsedCombinationWinBets.push(bet);
-            pushSubItem(typeItem);
-          } else if (uniqueNumbers.length > count) {
-            // Multiple or Compound
+          // 三中二：固定选3个号码
+          const count = type === '三中二' ? 3 : type === '三中三' ? 3 : 2;
+
+          if (uniqueNumbers.length >= count) {
+            // Single bet or compound
             const strongSeparators = /[,，;；/]/;
             let allCombs: number[][] = [];
 
-            if (strongSeparators.test(numsStr)) {
+            if (type === '三中二' && uniqueNumbers.length > 3) {
+              // 三中二超过3个号码时，必须拆分成 C(n,3) 组合
+              allCombs = getCombinations<number>(uniqueNumbers, 3);
+            } else if (strongSeparators.test(numsStr)) {
               const segments = numsStr.split(strongSeparators).filter(Boolean);
               segments.forEach(seg => {
                 const segTokens = getTokens(seg);
