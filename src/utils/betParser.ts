@@ -165,7 +165,7 @@ export const REGEX_THREE_CHOOSE_TWO_PREFIX = new RegExp(
   BOUNDARY +
   '(三中二)' +
   '[^\\d\\n\\r]*?' +
-  '((?:\\d{1,2}[\\s,，。；;.、/\\-*]*){2,}?)' +
+  '((?:\\d{1,2}[\\s,，。；;.、/\\-*]*)' + '{2,})' +
   '[^\\d\\n\\r]*?' +
   '(各|每|买|压|个)?' +
   '[^\\d\\n\\r]*?' +
@@ -1739,10 +1739,8 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
             const strongSeparators = /[,，;；/]/;
             let allCombs: number[][] = [];
 
-            if (type === '三中二' && uniqueNumbers.length > 3) {
-              // 三中二超过3个号码时，必须拆分成 C(n,3) 组合
-              allCombs = getCombinations<number>(uniqueNumbers, 3);
-            } else if (strongSeparators.test(numsStr)) {
+            if (strongSeparators.test(numsStr)) {
+              // 有强分隔符：按分组处理，每组独立计算
               const segments = numsStr.split(strongSeparators).filter(Boolean);
               segments.forEach(seg => {
                 const segTokens = getTokens(seg);
@@ -1760,6 +1758,9 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
               if (allCombs.length === 0) {
                 allCombs = getCombinations<number>(uniqueNumbers, count);
               }
+            } else if (type === '三中二' && uniqueNumbers.length > 3) {
+              // 三中二无分隔符但超过3个号码：整体 C(n,3) 复式拆分
+              allCombs = getCombinations<number>(uniqueNumbers, 3);
             } else {
               // No strong separators, treat as one compound bet
               allCombs = getCombinations<number>(uniqueNumbers, count);
