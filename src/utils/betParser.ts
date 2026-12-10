@@ -1666,6 +1666,7 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
         result.lastAmount = amt;
         break;
       }
+      case 'THREE_CHOOSE_TWO_PREFIX':
       case 'COMBINATION_WIN': {
         const typeStart = groups[1];
         const numsStr = groups[2];
