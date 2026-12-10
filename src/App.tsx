@@ -1258,6 +1258,21 @@ export default function App() {
     return totals;
   }, [pendingBets, todayBets]);
 
+  const zodiacBetTotal = useMemo(() =>
+    (Object.values(zodiacCumulativeAmounts) as number[]).reduce((s, v) => s + v, 0)
+  , [zodiacCumulativeAmounts]);
+
+  const tailBetTotal = useMemo(() =>
+    (Object.values(tailCumulativeAmounts) as number[]).reduce((s, v) => s + v, 0)
+  , [tailCumulativeAmounts]);
+
+  const multiZodiacBetTotal = useMemo(() => {
+    const allTodayItems = [...pendingBets, ...todayBets.flatMap(b => b.items || [])];
+    return allTodayItems.reduce((sum, item) =>
+      sum + (item.multiZodiacDeltas || []).reduce((s, b) => s + b.amount, 0)
+    , 0);
+  }, [pendingBets, todayBets]);
+
   const currentPendingTotal = useMemo(() => pendingBets.reduce((sum, item) => sum + item.total, 0), [pendingBets]);
 
   const top5Numbers = useMemo(() => {
@@ -3289,6 +3304,10 @@ export default function App() {
                     </div>
                   ))}
                 </div>
+                <div className="mt-2 pt-2 border-t border-stone-100 flex justify-between items-center px-1">
+                  <span className="text-[8px] text-stone-400 font-bold">平肖下注总和</span>
+                  <span className="text-[9px] font-black text-stone-700">{zodiacBetTotal.toLocaleString()}</span>
+                </div>
               </section>
             </div>
 
@@ -3958,6 +3977,10 @@ export default function App() {
                     </div>
                   ))}
                 </div>
+                <div className="mt-2 pt-2 border-t border-stone-100 flex justify-between items-center px-1">
+                  <span className="text-[8px] text-stone-400 font-bold">平尾下注总和</span>
+                  <span className="text-[9px] font-black text-stone-700">{tailBetTotal.toLocaleString()}</span>
+                </div>
               </section>
 
               <section className="bg-white p-3 rounded-2xl shadow-sm border border-stone-200 flex flex-col min-h-0 flex-none">
@@ -4025,7 +4048,7 @@ export default function App() {
                   {multiZodiacSelection.length > 0 && (
                     <div className="flex items-center justify-between px-1">
                       <span className="text-[8px] text-stone-400">已选: {multiZodiacSelection.length} 肖</span>
-                      <button 
+                      <button
                         onClick={() => setMultiZodiacSelection([])}
                         className="text-[8px] text-red-400 hover:text-red-600 font-bold"
                       >
@@ -4033,6 +4056,10 @@ export default function App() {
                       </button>
                     </div>
                   )}
+                </div>
+                <div className="mt-2 pt-2 border-t border-stone-100 flex justify-between items-center px-1">
+                  <span className="text-[8px] text-stone-400 font-bold">连肖下注总和</span>
+                  <span className="text-[9px] font-black text-stone-700">{multiZodiacBetTotal.toLocaleString()}</span>
                 </div>
               </section>
 
