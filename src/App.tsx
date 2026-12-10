@@ -1346,6 +1346,34 @@ export default function App() {
     return { ...defaultLocked, ...savedLocked };
   });
 
+  const [fetchingDraw, setFetchingDraw] = useState<Record<string, boolean>>({});
+  const [drawFetchPreview, setDrawFetchPreview] = useState<{
+    type: string;
+    numbers: number[];
+    issueName: string;
+    date: string;
+    isYesterday: boolean;
+  } | null>(null);
+
+  const handleFetchDraw = useCallback(async (type: string) => {
+    setFetchingDraw(prev => ({ ...prev, [type]: true }));
+    try {
+      const res = await fetch(`/api/draw/fetch?type=${encodeURIComponent(type)}`);
+      const data = await res.json();
+      if (data.success) {
+        setDrawFetchPreview({ type, numbers: data.numbers, issueName: data.issueName, date: data.date, isYesterday: false });
+      } else if (data.noDrawToday) {
+        setDrawFetchPreview({ type, numbers: data.numbers, issueName: data.issueName, date: data.lastDate, isYesterday: true });
+      } else {
+        window.alert(data.message || '获取失败，请手动录入');
+      }
+    } catch {
+      window.alert('网络异常，请稍后重试');
+    } finally {
+      setFetchingDraw(prev => ({ ...prev, [type]: false }));
+    }
+  }, []);
+
   // 🔴 性能优化：预计算各彩种的中奖派生值（每期开奖只算一次，渲染时直接读取）
   // 键为彩种名，值包含 renderBetContent 和 checkIsWinner 所需的全部上下文派生数据
   const winningContextCache = useMemo(() => {
@@ -4284,7 +4312,19 @@ export default function App() {
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <button 
+                        <button
+                          disabled={isDrawLocked[type] || fetchingDraw[type]}
+                          onClick={() => handleFetchDraw(type)}
+                          className={`p-1.5 rounded-lg transition-all ${(isDrawLocked[type] || fetchingDraw[type]) ? 'text-stone-100 cursor-not-allowed' : 'text-stone-300 hover:bg-stone-50 hover:text-stone-500'}`}
+                          title="拉取开奖号码"
+                        >
+                          {fetchingDraw[type] ? (
+                            <svg className="animate-spin" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.55"/></svg>
+                          ) : (
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 13v8l-4-4"/><path d="M12 13v8l4-4"/><path d="M20 9a8 8 0 1 0-16 0"/><path d="M4 9h4l2-3 2 3h4"/></svg>
+                          )}
+                        </button>
+                        <button
                           disabled={isDrawLocked[type]}
                           onClick={() => {
                             const newDraw = { ...drawNumbers };
@@ -5428,6 +5468,69 @@ export default function App() {
           onDelete={handleDeleteTextReplacement}
           onClose={() => setIsReplacementPanelOpen(false)}
         />
+      )}
+
+      {/* Draw Fetch Preview Modal */}
+      {drawFetchPreview && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50" onClick={() => setDrawFetchPreview(null)}>
+          <div className="bg-white rounded-2xl shadow-2xl p-6 w-[480px] max-w-[90vw] flex flex-col gap-4" onClick={e => e.stopPropagation()}>
+            {/* Header */}
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-black text-stone-950">
+                  {drawFetchPreview.type} · 第 {drawFetchPreview.issueName} 期
+                </h3>
+                <span className="text-xs text-stone-400">{drawFetchPreview.date}</span>
+              </div>
+              {drawFetchPreview.isYesterday && (
+                <div className="flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5">
+                  <span className="text-amber-500 text-xs">⚠</span>
+                  <span className="text-xs text-amber-700 font-medium">今日暂无开奖，以下为最近一期记录</span>
+                </div>
+              )}
+            </div>
+
+            {/* Numbers */}
+            <div className="flex items-center gap-3">
+              <div className="flex gap-2 flex-1">
+                {drawFetchPreview.numbers.slice(0, 6).map((num, idx) => (
+                  <div key={idx} className="flex flex-col items-center gap-1">
+                    <div className={`w-11 h-11 rounded-full border-4 flex items-center justify-center text-sm font-black text-white shadow-sm ${getNumberColor(num).bg} ${getNumberColor(num).border}`}>
+                      {String(num).padStart(2, '0')}
+                    </div>
+                    <span className="text-[9px] font-bold text-stone-500">{getZodiacFromNumber(num)}</span>
+                  </div>
+                ))}
+              </div>
+              <span className="text-stone-300 font-black text-lg">+</span>
+              <div className="flex flex-col items-center gap-1">
+                <div className={`w-11 h-11 rounded-full border-4 flex items-center justify-center text-sm font-black text-white shadow-sm ${getNumberColor(drawFetchPreview.numbers[6]).bg} ${getNumberColor(drawFetchPreview.numbers[6]).border}`}>
+                  {String(drawFetchPreview.numbers[6]).padStart(2, '0')}
+                </div>
+                <span className="text-[9px] font-bold text-emerald-600">{getZodiacFromNumber(drawFetchPreview.numbers[6])}</span>
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="flex gap-2 justify-end">
+              <button
+                onClick={() => setDrawFetchPreview(null)}
+                className="px-4 py-2 rounded-xl text-sm font-medium text-stone-500 hover:bg-stone-100 transition-colors"
+              >
+                取消
+              </button>
+              <button
+                onClick={() => {
+                  setDrawNumbers(prev => ({ ...prev, [drawFetchPreview.type]: drawFetchPreview.numbers }));
+                  setDrawFetchPreview(null);
+                }}
+                className="px-5 py-2 rounded-xl text-sm font-bold bg-stone-900 text-white hover:bg-stone-700 transition-colors shadow-sm"
+              >
+                确认填入
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

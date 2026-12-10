@@ -8,6 +8,7 @@ import quickPhrasesRouter from './_lib/quick-phrases.js';
 import textReplacementsRouter from './_lib/text-replacements.js';
 import pendingBetsRouter from './_lib/pending-bets.js';
 import cleanupRouter from './_lib/cleanup.js';
+import drawFetchRouter from './_lib/draw-fetch.js';
 import { supabase } from './supabase.js';
 
 const app = express();
@@ -26,6 +27,7 @@ app.use('/api/quick-phrases', quickPhrasesRouter);
 app.use('/api/text-replacements', textReplacementsRouter);
 app.use('/api/pending-bets', pendingBetsRouter);
 app.use('/api/cleanup', cleanupRouter);
+app.use('/api/draw', drawFetchRouter);
 
 // Diagnostic health check route to verify Supabase connectivity
 app.get('/api/health', async (req, res) => {
