@@ -1727,6 +1727,7 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
           allNumbers.push(...getNumbersForToken(t));
         });
         const uniqueNumbers = Array.from(new Set(allNumbers)).sort((a, b) => a - b);
+        const strongSeparators = /[,，;；/]/;
 
         types.forEach(type => {
           const typeItem = createEmptyBetItem(`${typeStart || ''}${numsStr}${typeEnd || ''}${groups[4]}`);
@@ -1734,9 +1735,10 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
           // 三中二：固定选3个号码
           const count = type === '三中二' ? 3 : type === '三中三' ? 3 : 2;
 
+          // 无强分隔符时，超过20个号码不解析（防止复式组合数爆炸）
+          if (!strongSeparators.test(numsStr) && uniqueNumbers.length > 20) return;
+
           if (uniqueNumbers.length >= count) {
-            // Single bet or compound
-            const strongSeparators = /[,，;；/]/;
             let allCombs: number[][] = [];
 
             if (strongSeparators.test(numsStr)) {
