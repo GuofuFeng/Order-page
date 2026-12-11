@@ -2252,20 +2252,7 @@ export const parseBetInput = (inputText: string, replacements?: TextReplacement[
   applyReplacement(/([马蛇龙兔虎牛鼠猪狗鸡猴羊家野⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕]{2,12})[拖拖](\d+)/g, (match, z, d) => `${z}连${d}`);
   applyReplacement(/[xX×]/g, () => '各');
 
-  // 🔴 核心展开：由于多组连肖（如：'牛鸡虎，牛龙猪鸡，龙猪鸡蛇鼠连肖各10'）最后只有最后一个有'连肖各10'，
-  // 我们直接用正则捕获，把这种结构全展开为独立的组结构以逗号连接，同时不改变长度：
-  // 长度对齐由包装层解析器映射完成，所以我们只要展开它让核心解析器可以正确通过逗号匹配到各组！
-  const multiGroupPostRegex = /((?:[马蛇龙兔虎牛鼠猪狗鸡猴羊家野⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕]{2,12}[，,、\s]+)+)([马蛇龙兔虎牛鼠猪狗鸡猴羊家野⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕]{2,12})([二三四五六23456两]?(?:连肖|连|肖))((各|每|买|压|个)?\d+(?:\.\d+)?)/g;
-  applyReplacement(multiGroupPostRegex, (match, prefix, lastGroup, type, suffix) => {
-    // 将 '牛鸡虎，牛龙猪鸡，' 的组全部提取
-    const groups = prefix.split(/[，,、\s]+/).filter(Boolean);
-    // 生成展开后的文本，比如 '牛鸡虎连肖各10，牛龙猪鸡连肖各10，龙猪鸡蛇鼠连肖各10'
-    const expanded = groups.map(g => `${g}${type}${suffix}`).join(',') + `,${lastGroup}${type}${suffix}`;
-    // 为了能够对齐后面的 validPhrases 映射，把这个转换记录到 global/闭包 map，以便包装层做 originalTextSegment 的恢复。
-    return expanded;
-  });
-
-  // 🔴 新增识别：“龙猪鸡蛇鼠狗复3.4.5连各10” 这类复式多连投下注展开
+  // 🔴 新增识别：”龙猪鸡蛇鼠狗复3.4.5连各10” 这类复式多连投下注展开
   // 支持识别 '.'、'。'、'，'、'、'、'/'、'-' 等常见标点作为连接符，支持中文数词，支持空格，且允许金额修饰词如“各组”、“每组”等
   const multiComboRegex = /((?:[马蛇龙兔虎牛鼠猪狗鸡猴羊家野]{2,12}))[\s]*(?:复式|复试|复)[\s]*([二三四五六23456两](?:[\s\-.。，,、\/]*[二三四五六23456两])*)[\s]*(?:连肖|连)[\s]*(各号|每号|各组|每组|各|每|买|压|个)?[\s]*(\d+(?:\.\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:元|块|米|个|斤|文|闷)?/gi;
   applyReplacement(multiComboRegex, (match, zodiacs, countsStr, prefix, amtStr) => {
@@ -2491,14 +2478,6 @@ export const parseBetInput = (inputText: string, replacements?: TextReplacement[
   multiComboRegexHighlight.lastIndex = 0;
   while ((comboHighlightMatch = multiComboRegexHighlight.exec(inputText)) !== null) {
     validPhrases.add(comboHighlightMatch[0].trim());
-  }
-
-  // 3. 后置多组连肖展开捞词（如“牛鸡虎，牛龙猪鸡连肖各10”）
-  const multiGroupHighlightRegex = /((?:[马蛇龙兔虎牛鼠猪狗鸡猴羊家野]{2,12}[，,、\s]+)+)([马蛇龙兔虎牛鼠猪狗鸡猴羊家野]{2,12})([二三四五六23456两]?(?:连肖|连|肖))((各|每|买|压|个)?\d+(?:\.\d+)?)/gi;
-  let groupHighlightMatch;
-  multiGroupHighlightRegex.lastIndex = 0;
-  while ((groupHighlightMatch = multiGroupHighlightRegex.exec(inputText)) !== null) {
-    validPhrases.add(groupHighlightMatch[0].trim());
   }
 
   // 🔴 机制二：兜底逻辑，按 items 遍历进行反向检索和提取（兼容部分重组后文本）
