@@ -747,6 +747,34 @@ const setCachedRowTotals = (stamp: string, content: string, totals: { bet: numbe
   _batchRowTotalsMap.set(stamp + '|' + content, totals);
 };
 
+function useDragScroll() {
+  const ref = useRef<HTMLDivElement>(null);
+  const isDragging = useRef(false);
+  const startX = useRef(0);
+  const startScrollLeft = useRef(0);
+
+  const onMouseDown = (e: React.MouseEvent) => {
+    isDragging.current = true;
+    startX.current = e.clientX;
+    startScrollLeft.current = ref.current?.scrollLeft ?? 0;
+    if (ref.current) ref.current.style.cursor = 'grabbing';
+  };
+
+  const onMouseMove = (e: React.MouseEvent) => {
+    if (!isDragging.current || !ref.current) return;
+    e.preventDefault();
+    const dx = e.clientX - startX.current;
+    ref.current.scrollLeft = startScrollLeft.current - dx;
+  };
+
+  const onMouseUp = () => {
+    isDragging.current = false;
+    if (ref.current) ref.current.style.cursor = 'grab';
+  };
+
+  return { ref, onMouseDown, onMouseMove, onMouseUp, onMouseLeave: onMouseUp };
+}
+
 export default function App() {
   const { user, loading: authLoading, logout, deductPoints } = useAuth();
   const [currentPage, setCurrentPage] = useState<'order' | 'draw' | 'batch' | 'confirm' | 'admin'>('order');
@@ -982,7 +1010,9 @@ export default function App() {
   const [isFilterMenuOpen, setIsFilterMenuOpen] = useState(false);
 
   const amountInputRef = useRef<HTMLInputElement>(null);
-  
+  const dragScrollOrder = useDragScroll();
+  const dragScrollConfirm = useDragScroll();
+
   const [zodiacBetAmounts, setZodiacBetAmounts] = useState<Record<string, number | ''>>({});
   const [tailBetAmounts, setTailBetAmounts] = useState<Record<number, number | ''>>({});
   
@@ -3863,13 +3893,18 @@ export default function App() {
                 <div className="mt-2 pt-2 border-t border-stone-100 flex items-center gap-2">
                   <span className="text-[9px] font-bold text-stone-400 uppercase tracking-widest shrink-0">篮子</span>
                   <div
-                    className="flex-1 overflow-x-auto scrollbar-hide"
+                    ref={dragScrollOrder.ref}
+                    className="flex-1 overflow-x-auto scrollbar-hide cursor-grab select-none"
                     onWheel={(e) => {
                       if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
                         e.preventDefault();
                         e.currentTarget.scrollLeft += e.deltaY;
                       }
                     }}
+                    onMouseDown={dragScrollOrder.onMouseDown}
+                    onMouseMove={dragScrollOrder.onMouseMove}
+                    onMouseUp={dragScrollOrder.onMouseUp}
+                    onMouseLeave={dragScrollOrder.onMouseLeave}
                   >
                     <div className="flex bg-stone-100 p-1 rounded-xl w-max">
                       {baskets.map(b => {
@@ -4801,13 +4836,18 @@ export default function App() {
             <div className="flex items-center gap-3 shrink-0">
               <h1 className="text-2xl font-black text-stone-950 tracking-tighter uppercase shrink-0">注单管理中心</h1>
               <div
-                className="flex-1 min-w-0 overflow-x-auto scrollbar-hide"
+                ref={dragScrollConfirm.ref}
+                className="flex-1 min-w-0 overflow-x-auto scrollbar-hide cursor-grab select-none"
                 onWheel={(e) => {
                   if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
                     e.preventDefault();
                     e.currentTarget.scrollLeft += e.deltaY;
                   }
                 }}
+                onMouseDown={dragScrollConfirm.onMouseDown}
+                onMouseMove={dragScrollConfirm.onMouseMove}
+                onMouseUp={dragScrollConfirm.onMouseUp}
+                onMouseLeave={dragScrollConfirm.onMouseLeave}
               >
                 <div className="flex bg-stone-100 p-1 rounded-xl w-max">
                   {baskets.map(b => {
