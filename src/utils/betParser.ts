@@ -1,5 +1,5 @@
 import { chineseNumberMap, zodiacs, redNumbers, blueNumbers, greenNumbers, numbers, lotteryTypes, domesticZodiacs, wildZodiacs, maleZodiacs, femaleZodiacs, heavenZodiacs, earthZodiacs, luckyZodiacs, unluckyZodiacs, isSumOdd, isSumEven, fiveElements, zodiacNumbers, metalZodiacs, woodZodiacs, waterZodiacs, fireZodiacs, earthZodiacs_Zodiac, redZodiacs, blueZodiacs, greenZodiacs, frontZodiacs, backZodiacs } from '../constants';
-import { MultiZodiacBet, NotInBet, CombinationWinBet, TextReplacement } from '../types';
+import { MultiZodiacBet, NotInBet, CombinationWinBet, ZhengmaPositionBet, TextReplacement } from '../types';
 import { getZodiacFromNumber } from './winningCalculator';
 import { applyTextReplacements } from './textReplacer';
 
@@ -109,6 +109,7 @@ export interface BetItem {
   multiTailBets: MultiZodiacBet[];
   notInBets: NotInBet[];
   combinationWinBets: CombinationWinBet[];
+  zhengmaPositionBets: ZhengmaPositionBet[];
   total: number;
   lotteryType?: string;
   _start?: number;
@@ -131,6 +132,7 @@ export interface ParsedInput {
   parsedMultiTailBets: MultiZodiacBet[];
   parsedNotInBets: NotInBet[];
   parsedCombinationWinBets: CombinationWinBet[];
+  parsedZhengmaPositionBets: ZhengmaPositionBet[];
   recognizedLotteryType?: string;
   lastAmount: number | '';
   anyPatternFound: boolean;
@@ -155,7 +157,7 @@ const BOUNDARY_STRICT = '(?<=^|[\\s,，。；;、/\\n\\r*:\\uff1a]|' + lotteryTy
 const BOUNDARY_COMBO = '(?<=^|[\\s,，。；;.、/\\n\\r*:\\uff1a]|' + lotteryTypes.join('|') + '|' + LOTTERY_ALIASES + ')';
 const LOOKAHEAD = '(?=$|[\\s,，。；;.](?:[二三四五2345两]?(?:连肖|连|连尾|不中|中)|平|[马蛇龙兔虎牛鼠猪狗鸡猴羊]*包|不中|特码|特肖|特|特碰|正码|合计|计|总计|共|总|' + lotteryTypes.join('|') + ')|(?:[二三四五2345两]?(?:连肖|连|连尾|不中|中)|平|[马蛇龙兔虎牛鼠猪狗鸡猴羊]*包|不中|特码|特肖|特|特碰|正码|合计|计|总计|共|总|' + lotteryTypes.join('|') + '))';
 const LOOKAHEAD_LOOSE = '(?=$|[\\s,，。；;.、/！!！?？#特*:\\uff1a=yY¥$€£₩¢]|' + lotteryTypes.join('|') + '|[马蛇龙兔虎牛鼠猪狗鸡猴羊大小单双红绿蓝家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕])';
-const NOISE_PREFIX = '((?:(?!各|每|买|压|个|下注|各号|每号|平(?!码)|复(?!码)|连|拖|三中三|二中二|三中二|特碰|特肖|特码|包肖|包(?!肖)|平特|平肖|不中|六中|五中|四中|六肖|五肖|4中|二尾|三尾|四尾|五尾|两尾|连肖|连尾)[0-9,，。；;.、/ \\t\\+\\-\\(\\)\\[\\]\\{\\}\\*:\\uff1a\\u4e00-\u9fa5])+?)';
+const NOISE_PREFIX = '((?:(?!各|每|买|压|个|下注|各号|每号|平(?!码)|复(?!码)|连|拖|三中三|二中二|三中二|特碰|特肖|特码|包肖|包(?!肖)|平特|平肖|不中|六中|五中|四中|六肖|五肖|4中|二尾|三尾|四尾|五尾|两尾|连肖|连尾|红波|蓝波|绿波|大数|小数|单数|双数|合单|合双|红单|红双|蓝单|蓝双|绿单|绿双|正[一二三四五六])[0-9,，。；;.、/ \\t\\+\\-\\(\\)\\[\\]\\{\\}\\*:\\uff1a\\u4e00-\u9fa5])+?)';
 
 // 8. 新增：高优先级”生肖 + 特/包/特码/平/平特 + 金额”正则
 export const REGEX_ZODIAC_SPECIAL_DIRECT = new RegExp(BOUNDARY + '([马蛇龙兔虎牛鼠猪狗鸡猴羊])(特肖|特码|特|包|平特|平)(\\d+(?:\\.\\d+)?)(?:元|块|米|个)?' + LOOKAHEAD_LOOSE, 'g');
@@ -194,11 +196,13 @@ export const REGEX_MULTI_TAIL_ADVANCED = new RegExp(BOUNDARY + '(?:([二三四�
 export const REGEX_SIX_ZODIAC = new RegExp(BOUNDARY + '(?:六中|六肖|6中|6肖)((?:[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕][\\s,，。；;.、/\\-*]*){6})[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(?:各|每|买|压|个)?[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
 export const REGEX_FIVE_ZODIAC = new RegExp(BOUNDARY + '(?:五中|五肖|5中|5肖)((?:[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕][\\s,，.、/\\-*]*){5})[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(?:各|每|买|压|个)?[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
 export const REGEX_FOUR_ZODIAC = new RegExp(BOUNDARY + '(?:四中|四肖|4中|4肖)((?:[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕][\\s,，。；;.、/\\-*]*){4})[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(?:各|每|买|压|个)?[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
+// 多拖链：段1拖段2拖段3（至少 2 个拖字），各段做笛卡尔积，如“三中三25拖15.18拖28.26各组10”
+export const REGEX_COMBINATION_MULTI_TUO = new RegExp(BOUNDARY_COMBO + '(?=[^\\n\\r]*?(?:三中三|二中二|三中二|特碰))(?:(三中三二中二|二中二三中三|三中三|二中二|二中2|三中二|特碰)[^\\d\\n\\r]*?)?(\\d{1,2}(?:[\\s,，。；;.、/\\-*\\+]+\\d{1,2})*(?:[拖拖]\\d{1,2}(?:[\\s,，。；;.、/\\-*\\+]+\\d{1,2})*){2,})(?:[^\\d\\n\\r]*?(三中三二中二|二中二三中三|三中三|二中二|三中二|特碰))?[^\\d\\n\\r]*?(?:各号|每号|各组|每组|每组各|各|每|买|压|个)?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖|拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
 export const REGEX_COMBINATION_WIN_TUO_MULTI = new RegExp(BOUNDARY_COMBO + '((?:\\d{1,2}[\\s,，。；;.、/\\-*\\+]+)+\\d{1,2})[拖拖]((?:\\d{1,2}[\\s,，。；;.、/\\-*\\+]+)+\\d{1,2})[^\\d\\n\\r]*?(三中三|二中二|三中二|特碰)[^\\d\\n\\r]*?(?:各号|每号|各组|每组|每组各|各|每|买|压|个)?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖|拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
 export const REGEX_COMBINATION_WIN = new RegExp(BOUNDARY_COMBO + '(?=[^\\n\\r]*?(?:三中三|二中二|三中二|特碰))(?:(三中三二中二|二中二三中三|三中三|二中二|二中2|特碰)[^\\d\\n\\r马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑]*?(?:复试|复式|复)?)?((?:(?:\\d{1,2}尾|[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕]|\\d{1,2})[\\s,，。；;.、/\\-*\\+]*)+)(?:[^\\d\\n\\r]*?(?:复试|复式|复)?(三中三二中二|二中二三中三|三中三|二中二|三中二|特碰)(?:复试|复式|复)?)?[^\\d\\n\\r]*?(?:各号|每号|各组|每组|每组各|各|每|买|压|个)?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖|拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
 export const REGEX_COMBINATION_TUO = new RegExp(BOUNDARY_COMBO + '(?=[^\\n\\r]*?(?:三中三|二中二|三中二|特碰))(?:(三中三二中二|二中二三中三|三中三|二中二|二中2|特碰)[^\\d\\n\\r马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑]*?)?((?:(?:\\d{1,2}尾|[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕]|\\d{1,2})[\\s,，。；;.、/\\-*\\+]*)+)[拖拖]((?:(?:\\d{1,2}尾|[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕]|\\d{1,2})[\\s,，。；;.、/\\-*\\+]*)+)(?:[^\\d\\n\\r]*?(三中三二中二|二中二三中三|三中三|二中二|三中二|特碰))?[^\\d\\n\\r]*?(?:各号|每号|各组|每组|每组各|各|每|买|压|个)?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖|拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
 export const REGEX_MULTI_ZODIAC = new RegExp(BOUNDARY + '((?:[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕][\\s,，。；;.、/\\-*]*){2,12})(?<![二三四五六七八九十2-9]|10|两)(?:连肖|连)[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(?:各|每|买|压|个)?[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖|拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
-export const REGEX_MULTI_ZODIAC_ADVANCED = new RegExp(BOUNDARY + '(?:平特)?(?:([二三四五六23456两])(?:连肖|连(?!尾)|连买|买)|([二三四五六23456两])肖|(?<![二三四五六23456两])(连肖|连(?!尾)))((?:(?:\\s*)[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕][\\s,，。；;.、/\\-*]*){2,12}[^\\d\\n\\r]*?(?:(?!连肖|连尾|不中|三中三|二中二|三中二|特碰|复式|复试|平特|平肖|平特一肖|平特肖|独平).)*?(?:\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:元|块|米|个|元|块|斤|文|闷)?)+', 'g');
+export const REGEX_MULTI_ZODIAC_ADVANCED = new RegExp(BOUNDARY + '(?:平特)?(?:([二三四五六23456两])(?:连肖|连(?!尾)|连买|买)|([二三四五六23456两])肖|(?<![二三四五六23456两])(连肖|连(?!尾)))((?:(?:\\s*)[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕][\\s,，。；;.、/\\-*]*){2,12})[^\\d\\n\\r]*?(?:各号|每号|各组|每组|各|每|买|压|个)?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:元|块|米|个|斤|文|闷)?' + LOOKAHEAD_LOOSE, 'g');
 export const REGEX_MULTI_ZODIAC_HABIT = new RegExp(BOUNDARY + '((?:[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕][\\s,，。；;.、/\\-*]*){2,12})(?:([二三四五六23456两])(连肖|连|肖))[^\\d\\n\\r]*?(?:复试|复式|复)(?:([二三四五六23456两])(连肖|连|肖))[^\\d\\n\\r]*?(?:各|每|买|压|个)?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
 export const REGEX_MULTI_ZODIAC_HABIT_V2 = new RegExp(BOUNDARY + '((?:[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕][\\s,，。；;.、/\\-*]*){2,12})(?:复试|复式|复)(?:([二三四五六23456两])(连肖|连|肖))[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(?:([二三四五六23456两])(连肖|连|肖))[\\s]*?(?:各|每|买|压|个)?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
 export const REGEX_MULTI_ZODIAC_V2 = new RegExp(BOUNDARY + '((?:[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕][\\s,，。；;.、/\\-*]*){2,12})[^\\d\\n\\r]*?(' + 
@@ -227,7 +231,24 @@ export const REGEX_MULTI_TAIL_V3 = new RegExp(BOUNDARY + '(?:([二三四五2345�
 
 export const REGEX_HEAD_TAIL = new RegExp(BOUNDARY + '(\\d+)(头|尾)(?![^\\d\\n\\r]*?(?:大|小|单|双|红|绿|蓝|合单|合双))[^\\d]*?(?:各|每|买|压|个)?[^\\d]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
 
-export const REGEX_SPECIAL_ATTR = new RegExp(BOUNDARY + '(红波|蓝波|绿波|大数|小数|单数|双数|合单|合双|红单|红双|蓝单|蓝双|绿单|绿双)(?![^\\d\\n\\r]*?(?:各|每|买|压|个))[^\\d]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
+export const REGEX_SPECIAL_ATTR = new RegExp(BOUNDARY + '(红波|蓝波|绿波|大数|小数|单数|双数|合单|合双|红单|红双|蓝单|蓝双|绿单|绿双)(?![^\\d\\n\\r]*?(?:各|每|买|压|个))[^\\d]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?' + LOOKAHEAD_LOOSE, 'g');
+
+// 正码定位下注：正[一二三四五六] + 特码属性 或 号码列表 + 金额
+export const REGEX_ZHENGMA_POSITION = new RegExp(
+  BOUNDARY +
+  '正([一二三四五六])' +
+  '(?:特码|特)?' +
+  '(?:' +
+    '(红波|蓝波|绿波|大数|小数|单数|双数|合单|合双|红单|红双|蓝单|蓝双|绿单|绿双)' +
+    '|' +
+    '((?:\\d{1,2}[\\s,，。；;.、/\\-*\\+]*)+\\d{1,2}|\\d{1,2})' +
+  ')' +
+  '[^\\d\\n\\r]*?(?:各号|每号|各|每|买|压|个)?' +
+  '(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)' +
+  '(?:米|个|元|块|斤|文|闷)?' +
+  LOOKAHEAD_LOOSE,
+  'g'
+);
 
 export const REGEX_EXCLUSION = new RegExp(
   BOUNDARY_STRICT +
@@ -332,6 +353,7 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
     parsedMultiTailBets: [],
     parsedNotInBets: [],
     parsedCombinationWinBets: [],
+    parsedZhengmaPositionBets: [],
     lastAmount: '',
     anyPatternFound: false,
     errors: [],
@@ -604,6 +626,7 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
     addMatches(REGEX_TUO_ZODIAC_V3, 'TUO_ZODIAC_V3');
     addMatches(REGEX_TUO_ZODIAC_V4, 'TUO_ZODIAC_V4');
     addMatches(REGEX_SIX_ZODIAC, 'SIX_ZODIAC');
+    addMatches(REGEX_COMBINATION_MULTI_TUO, 'COMBINATION_MULTI_TUO');
     addMatches(REGEX_COMBINATION_TUO, 'COMBINATION_TUO');
     addMatches(REGEX_COMBINATION_WIN_TUO_MULTI, 'COMBINATION_WIN_TUO_MULTI');
     addMatches(REGEX_COMBINATION_WIN, 'COMBINATION_WIN');
@@ -632,6 +655,7 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
   addMatches(REGEX_FIVE_ELEMENTS, 'FIVE_ELEMENTS');
   addMatches(REGEX_HEAD_TAIL, 'HEAD_TAIL');
   addMatches(REGEX_SPECIAL_ATTR, 'SPECIAL_ATTR');
+  addMatches(REGEX_ZHENGMA_POSITION, 'ZHENGMA_POSITION');
   addMatches(REGEX_EACH, 'EACH');
   addMatches(REGEX_FLAT_NUMBER, 'FLAT_NUMBER');
   addMatches(REGEX_GENERIC, 'GENERIC');
@@ -661,6 +685,7 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
     multiTailBets: [],
     notInBets: [],
     combinationWinBets: [],
+    zhengmaPositionBets: [],
     total: 0
   });
 
@@ -718,6 +743,33 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
         item.specialAttributeDeltas[attr] = (item.specialAttributeDeltas[attr] || 0) + amt;
         item.total += amt;
         result.parsedSpecialAttributeBets[attr] = (result.parsedSpecialAttributeBets[attr] || 0) + amt;
+        result.lastAmount = amt;
+        break;
+      }
+      case 'ZHENGMA_POSITION': {
+        const posChar = groups[1];
+        const attr = groups[2];
+        const numsStr = groups[3];
+        const amt = chineseToNumber(groups[4]);
+
+        const posMap: Record<string, number> = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6 };
+        const position = posMap[posChar];
+        if (!position || !amt) break;
+
+        if (attr) {
+          const bet: ZhengmaPositionBet = { position, attr, amount: amt };
+          item.zhengmaPositionBets.push(bet);
+          item.total += amt;
+          result.parsedZhengmaPositionBets.push(bet);
+        } else if (numsStr) {
+          const nums = numsStr.match(/\d{1,2}/g)?.map((m: string) => parseInt(m, 10)).filter((n: number) => n >= 1 && n <= 49) || [];
+          nums.forEach((n: number) => {
+            const bet: ZhengmaPositionBet = { position, numbers: [n], amount: amt };
+            item.zhengmaPositionBets.push(bet);
+            item.total += amt;
+            result.parsedZhengmaPositionBets.push(bet);
+          });
+        }
         result.lastAmount = amt;
         break;
       }
@@ -1028,70 +1080,62 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
                       countStr === '四' || countStr === '4' ? 4 :
                       countStr === '五' || countStr === '5' ? 5 :
                       countStr === '六' || countStr === '6' ? 6 : 2;
-        const content = groups[4];
+        const zodiacStr = groups[4];
+        const amt = chineseToNumber(groups[5]);
 
-        // 🔴 放宽连接符以完美支持 “猪蛇各100”、”猪蛇各组100”等连接词
-        const innerRegex = /(?:\s*)((?:[马蛇龙兔虎牛鼠猪狗鸡猴羊家野][\\s,，。；;.、/\-*]*){2,12})[^\\d\\n\\r]*?(\d+(?:\.\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:元|块|米|个|元|块|斤|文|闷)?/g;
-        let m;
-        while ((m = innerRegex.exec(content)) !== null) {
-          const zodiacStr = m[1];
-          const amt = chineseToNumber(m[2]);
-          const zodiacsInEntry = expandZodiacs(zodiacStr);
-          // 对生肖进行去重，确保复式计算时重复的生肖只计算一次
-          const uniqueZodiacs = Array.from(new Set(zodiacsInEntry));
-          if (uniqueZodiacs.length >= count) {
-            const combs = getCombinations<string>(uniqueZodiacs, count);
-            const isCompound = uniqueZodiacs.length > count;
+        const zodiacsInEntry = expandZodiacs(zodiacStr);
+        const uniqueZodiacs = Array.from(new Set(zodiacsInEntry));
+        if (uniqueZodiacs.length >= count) {
+          const combs = getCombinations<string>(uniqueZodiacs, count);
+          const isCompound = uniqueZodiacs.length > count;
 
-            if (isCompound) {
-              const bet: MultiZodiacBet = {
-                zodiacs: uniqueZodiacs,
-                amount: amt,
-                type: `${count}${isXiaoOnly ? '肖' : '连'}`,
-                tuoCount: combs.length,
-                tuoGroups: combs
-              };
-              if (isXiaoOnly && count === 4) {
-                item.fourZodiacBets.push(bet);
-                result.parsedFourZodiacBets.push(bet);
-              } else if (isXiaoOnly && count === 5) {
-                item.fiveZodiacBets.push(bet);
-                result.parsedFiveZodiacBets.push(bet);
-              } else if (isXiaoOnly && count === 6) {
-                item.sixZodiacBets.push(bet);
-                result.parsedSixZodiacBets.push(bet);
-              } else {
-                item.multiZodiacBets.push(bet);
-                result.parsedMultiZodiacBets.push(bet);
-              }
-              item.total += amt * combs.length;
+          if (isCompound) {
+            const bet: MultiZodiacBet = {
+              zodiacs: uniqueZodiacs,
+              amount: amt,
+              type: `${count}${isXiaoOnly ? '肖' : '连'}`,
+              tuoCount: combs.length,
+              tuoGroups: combs
+            };
+            if (isXiaoOnly && count === 4) {
+              item.fourZodiacBets.push(bet);
+              result.parsedFourZodiacBets.push(bet);
+            } else if (isXiaoOnly && count === 5) {
+              item.fiveZodiacBets.push(bet);
+              result.parsedFiveZodiacBets.push(bet);
+            } else if (isXiaoOnly && count === 6) {
+              item.sixZodiacBets.push(bet);
+              result.parsedSixZodiacBets.push(bet);
             } else {
-              // 🔴 核心修复：即使复式连数等于生肖数，也直接作为组合存储，这样能点击下箭头进行列表展示自身
-              const bet: MultiZodiacBet = {
-                zodiacs: uniqueZodiacs,
-                amount: amt,
-                type: `${count}${isXiaoOnly ? '肖' : '连'}`,
-                tuoCount: 1,
-                tuoGroups: [uniqueZodiacs]
-              };
-              if (isXiaoOnly && count === 4) {
-                item.fourZodiacBets.push(bet);
-                result.parsedFourZodiacBets.push(bet);
-              } else if (isXiaoOnly && count === 5) {
-                item.fiveZodiacBets.push(bet);
-                result.parsedFiveZodiacBets.push(bet);
-              } else if (isXiaoOnly && count === 6) {
-                item.sixZodiacBets.push(bet);
-                result.parsedSixZodiacBets.push(bet);
-              } else {
-                item.multiZodiacBets.push(bet);
-                result.parsedMultiZodiacBets.push(bet);
-              }
-              item.total += amt;
+              item.multiZodiacBets.push(bet);
+              result.parsedMultiZodiacBets.push(bet);
             }
+            item.total += amt * combs.length;
+          } else {
+            const bet: MultiZodiacBet = {
+              zodiacs: uniqueZodiacs,
+              amount: amt,
+              type: `${count}${isXiaoOnly ? '肖' : '连'}`,
+              tuoCount: 1,
+              tuoGroups: [uniqueZodiacs]
+            };
+            if (isXiaoOnly && count === 4) {
+              item.fourZodiacBets.push(bet);
+              result.parsedFourZodiacBets.push(bet);
+            } else if (isXiaoOnly && count === 5) {
+              item.fiveZodiacBets.push(bet);
+              result.parsedFiveZodiacBets.push(bet);
+            } else if (isXiaoOnly && count === 6) {
+              item.sixZodiacBets.push(bet);
+              result.parsedSixZodiacBets.push(bet);
+            } else {
+              item.multiZodiacBets.push(bet);
+              result.parsedMultiZodiacBets.push(bet);
+            }
+            item.total += amt;
           }
         }
-        result.lastAmount = 0;
+        result.lastAmount = amt;
         break;
       }
       case 'MULTI_ZODIAC': {
@@ -1545,6 +1589,81 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
           item.total += amt * allTuoGroups.length;
           result.parsedCombinationWinBets.push(bet);
         }
+
+        result.lastAmount = amt;
+        break;
+      }
+      case 'COMBINATION_MULTI_TUO': {
+        const typeStart = groups[1];
+        const chainStr = groups[2];
+        const typeEnd = groups[3];
+        const amt = chineseToNumber(groups[4]);
+
+        const typeStr = typeStart || typeEnd || '';
+        const types: ('三中三' | '二中二' | '三中二' | '特碰')[] = [];
+        if (typeStr.includes('三中三')) types.push('三中三');
+        if (typeStr.includes('二中二')) types.push('二中二');
+        if (typeStr.includes('三中二')) types.push('三中二');
+        if (typeStr.includes('特碰')) types.push('特碰');
+
+        if (types.length === 0 || !chainStr) break;
+
+        // 按拖字分割得到各段
+        const segmentStrings = chainStr.split(/[拖拖]/);
+
+        // 解析各段号码
+        const segmentNumbers: number[][] = segmentStrings
+          .map((seg: string): number[] => {
+            const ms = seg.match(/\d{1,2}/g);
+            if (!ms) return [];
+            return ms.map((m: string) => parseInt(m, 10)).filter((n: number) => n >= 1 && n <= 49);
+          })
+          .filter((seg: number[]) => seg.length > 0);
+
+        if (segmentNumbers.length < 3) break;
+
+        // 笛卡尔积：每段各取一个号码
+        const cartMulti = <T>(arrays: T[][]): T[][] =>
+          arrays.reduce<T[][]>(
+            (acc, arr) => acc.flatMap(d => arr.map(e => [...d, e])),
+            [[]]
+          );
+
+        types.forEach(type => {
+          // 三中三和三中二每组需要3个号码，二中二和特碰需要2个
+          const targetSize = (type === '三中三' || type === '三中二') ? 3 : 2;
+
+          const allCombos = cartMulti(segmentNumbers);
+          const seenGroups = new Set<string>();
+          const allTuoGroups: number[][] = [];
+
+          allCombos.forEach(combo => {
+            const unique = Array.from(new Set(combo)).sort((a, b) => a - b);
+            if (unique.length === targetSize) {
+              const key = unique.join(',');
+              if (!seenGroups.has(key)) {
+                seenGroups.add(key);
+                allTuoGroups.push(unique);
+              }
+            }
+          });
+
+          if (allTuoGroups.length > 0) {
+            const bet: CombinationWinBet = {
+              type,
+              numbers: allTuoGroups[0],
+              amount: amt,
+              isTuo: true,
+              tuoBase: segmentStrings[0].trim(),
+              tuoFollowers: segmentStrings.slice(1).join('拖').trim(),
+              tuoCount: allTuoGroups.length,
+              tuoGroups: allTuoGroups,
+            };
+            item.combinationWinBets.push(bet);
+            item.total += amt * allTuoGroups.length;
+            result.parsedCombinationWinBets.push(bet);
+          }
+        });
 
         result.lastAmount = amt;
         break;
@@ -2144,6 +2263,7 @@ export const parseBetInput = (inputText: string, replacements?: TextReplacement[
       parsedMultiTailBets: [],
       parsedNotInBets: [],
       parsedCombinationWinBets: [],
+      parsedZhengmaPositionBets: [],
       lastAmount: '',
       anyPatternFound: false,
       errors: [],
@@ -2341,6 +2461,7 @@ export const parseBetInput = (inputText: string, replacements?: TextReplacement[
         multiTailBets: [],
         notInBets: [],
         combinationWinBets: [],
+        zhengmaPositionBets: [],
         total: 0
       };
 
@@ -2376,6 +2497,7 @@ export const parseBetInput = (inputText: string, replacements?: TextReplacement[
         unifiedItem.multiTailBets.push(...item.multiTailBets);
         unifiedItem.notInBets.push(...item.notInBets);
         unifiedItem.combinationWinBets.push(...item.combinationWinBets);
+        unifiedItem.zhengmaPositionBets.push(...(item.zhengmaPositionBets || []));
 
         unifiedItem.total += item.total;
         mergedItems.add(item);

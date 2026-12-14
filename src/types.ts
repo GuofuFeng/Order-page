@@ -28,6 +28,13 @@ export interface CombinationWinBet {
   tuoGroups?: number[][];
 }
 
+export interface ZhengmaPositionBet {
+  position: number;      // 1-6，使用第几个正码作为判断基准
+  attr?: string;         // 特码属性，如 '红波'、'红单'（与 numbers 二选一）
+  numbers?: number[];    // 具体号码列表（与 attr 二选一）
+  amount: number;
+}
+
 export interface SpecialAttributeBet {
   type: string; // '波色' | '大小' | '单双'
   value: string; // '红' | '蓝' | '绿' | '大' | '小' | '单' | '双'
@@ -50,6 +57,7 @@ export interface BetOrder {
   multiTailDeltas: MultiZodiacBet[];
   notInDeltas: NotInBet[];
   combinationWinDeltas: CombinationWinBet[];
+  zhengmaPositionBets?: ZhengmaPositionBet[];
   total: number;
   lotteryType: string;
   timestamp: number;
