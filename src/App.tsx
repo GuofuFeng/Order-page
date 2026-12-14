@@ -3817,7 +3817,7 @@ export default function App() {
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-3">
                     <button
                       id="confirm-button"
                       onClick={handleAddToPending}
@@ -3848,7 +3848,7 @@ export default function App() {
                         className="w-full p-2 pr-8 bg-white border border-stone-200 rounded-xl shadow-sm focus:ring-2 focus:ring-stone-200 focus:border-stone-400 outline-none transition-all text-stone-700 text-xs font-medium"
                       />
                       {amount !== '' && (
-                        <button 
+                        <button
                           onClick={() => setAmount('')}
                           className="absolute right-2 top-1/2 -translate-y-1/2 text-stone-300 hover:text-stone-500"
                         >
@@ -3856,16 +3856,22 @@ export default function App() {
                         </button>
                       )}
                     </div>
-                    <div
-                      className="overflow-x-auto scrollbar-hide"
-                      onWheel={(e) => {
-                        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-                          e.preventDefault();
-                          e.currentTarget.scrollLeft += e.deltaY;
-                        }
-                      }}
-                    >
-                      <div className="flex bg-stone-100 p-1 rounded-xl w-max">
+                  </div>
+                </div>
+
+                {/* Basket Selector Row */}
+                <div className="mt-2 pt-2 border-t border-stone-100 flex items-center gap-2">
+                  <span className="text-[9px] font-bold text-stone-400 uppercase tracking-widest shrink-0">篮子</span>
+                  <div
+                    className="flex-1 overflow-x-auto scrollbar-hide"
+                    onWheel={(e) => {
+                      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                        e.preventDefault();
+                        e.currentTarget.scrollLeft += e.deltaY;
+                      }
+                    }}
+                  >
+                    <div className="flex bg-stone-100 p-1 rounded-xl w-max">
                       {baskets.map(b => {
                         const isEditing = editingBasketId === b;
                         const displayName = getBasketDisplayName(b);
@@ -3897,7 +3903,7 @@ export default function App() {
                               setEditingBasketId(b);
                               setEditingBasketName(basketPresets[b]?.name || '');
                             }}
-                            className={`px-3 py-1 rounded-lg text-[10px] font-bold transition-all ${selectedBasketId === b ? 'bg-white text-stone-950 shadow-sm' : 'text-stone-400 hover:text-stone-600'}`}
+                            className={`px-3 py-1 rounded-lg text-[10px] font-bold transition-all whitespace-nowrap ${selectedBasketId === b ? 'bg-white text-stone-950 shadow-sm' : 'text-stone-400 hover:text-stone-600'}`}
                             title="双击可重命名"
                           >
                             {displayName}
@@ -3906,7 +3912,6 @@ export default function App() {
                       })}
                     </div>
                   </div>
-                </div>
                 </div>
               </section>
 
