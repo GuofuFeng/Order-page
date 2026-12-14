@@ -183,7 +183,7 @@ const CollapsibleBetItem: React.FC<CollapsibleBetItemProps> = React.memo(functio
         </div>
         <button 
           onClick={() => onDelete(item.id)}
-          className="opacity-0 group-hover:opacity-100 p-0.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded transition-all shrink-0"
+          className="opacity-0 group-hover:opacity-100 p-1 text-stone-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all shrink-0"
           title="删除此条"
         >
           <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -220,7 +220,7 @@ const CollapsibleBetItem: React.FC<CollapsibleBetItemProps> = React.memo(functio
             e.stopPropagation();
             onDelete(item.id);
           }}
-          className="opacity-0 group-hover:opacity-100 p-0.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded transition-all shrink-0"
+          className="opacity-0 group-hover:opacity-100 p-1 text-stone-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all shrink-0"
           title="删除此条"
         >
           <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -631,7 +631,7 @@ const BatchImportRow: React.FC<BatchImportRowProps> = React.memo(({ row, idx, on
         </button>
         <button
           onClick={() => onDelete(rowId)}
-          className="p-2.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-all"
+          className="p-2.5 text-stone-300 hover:text-rose-500 hover:bg-rose-50 rounded-xl transition-all"
           title="删除此行"
         >
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -3856,7 +3856,15 @@ export default function App() {
                         </button>
                       )}
                     </div>
-                    <div className="overflow-x-auto scrollbar-hide">
+                    <div
+                      className="overflow-x-auto scrollbar-hide"
+                      onWheel={(e) => {
+                        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                          e.preventDefault();
+                          e.currentTarget.scrollLeft += e.deltaY;
+                        }
+                      }}
+                    >
                       <div className="flex bg-stone-100 p-1 rounded-xl w-max">
                       {baskets.map(b => {
                         const isEditing = editingBasketId === b;
@@ -4410,13 +4418,19 @@ export default function App() {
                         <button
                           disabled={isDrawLocked[type] || fetchingDraw[type]}
                           onClick={() => handleFetchDraw(type)}
-                          className={`p-1.5 rounded-lg transition-all ${(isDrawLocked[type] || fetchingDraw[type]) ? 'text-stone-100 cursor-not-allowed' : 'text-stone-300 hover:bg-stone-50 hover:text-stone-500'}`}
+                          className={`px-3 py-1.5 rounded-lg transition-all text-xs font-bold flex items-center gap-1.5 shadow-sm ${(isDrawLocked[type] || fetchingDraw[type]) ? 'bg-stone-100 text-stone-300 cursor-not-allowed' : 'bg-sky-500 text-white hover:bg-sky-600 active:bg-sky-700'}`}
                           title="拉取开奖号码"
                         >
                           {fetchingDraw[type] ? (
-                            <svg className="animate-spin" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.55"/></svg>
+                            <>
+                              <svg className="animate-spin" xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.55"/></svg>
+                              拉取中
+                            </>
                           ) : (
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 13v8l-4-4"/><path d="M12 13v8l4-4"/><path d="M20 9a8 8 0 1 0-16 0"/><path d="M4 9h4l2-3 2 3h4"/></svg>
+                            <>
+                              <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 13v8l-4-4"/><path d="M12 13v8l4-4"/><path d="M20 9a8 8 0 1 0-16 0"/><path d="M4 9h4l2-3 2 3h4"/></svg>
+                              拉取
+                            </>
                           )}
                         </button>
                         <button
@@ -4426,7 +4440,7 @@ export default function App() {
                             newDraw[type] = Array(7).fill('');
                             setDrawNumbers(newDraw);
                           }}
-                          className={`p-1.5 rounded-lg transition-all ${isDrawLocked[type] ? 'text-stone-100 cursor-not-allowed' : 'text-stone-300 hover:bg-stone-50 hover:text-stone-500'}`}
+                          className={`p-1.5 rounded-lg transition-all ${isDrawLocked[type] ? 'text-stone-300 cursor-not-allowed opacity-50' : 'text-stone-300 hover:bg-stone-50 hover:text-stone-500'}`}
                           title="重置"
                         >
                           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
@@ -4781,7 +4795,15 @@ export default function App() {
           <div className="flex-grow flex flex-col gap-6 overflow-hidden max-w-[1400px] mx-auto w-full p-6">
             <div className="flex items-center gap-3 shrink-0">
               <h1 className="text-2xl font-black text-stone-950 tracking-tighter uppercase shrink-0">注单管理中心</h1>
-              <div className="flex-1 min-w-0 overflow-x-auto scrollbar-hide">
+              <div
+                className="flex-1 min-w-0 overflow-x-auto scrollbar-hide"
+                onWheel={(e) => {
+                  if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                    e.preventDefault();
+                    e.currentTarget.scrollLeft += e.deltaY;
+                  }
+                }}
+              >
                 <div className="flex bg-stone-100 p-1 rounded-xl w-max">
                   {baskets.map(b => {
                     const isEditing = editingBasketId === b;
@@ -4893,7 +4915,7 @@ export default function App() {
                 </div>
                 <button
                   onClick={() => setIsAddingManual(true)}
-                  className="px-6 py-2.5 bg-stone-100 text-stone-600 rounded-xl hover:bg-stone-200 transition-all font-bold text-sm flex items-center gap-2"
+                  className="px-6 py-2.5 bg-stone-100 text-stone-600 rounded-xl border border-stone-200 hover:bg-stone-200 transition-all font-bold text-sm flex items-center gap-2"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
                   添加内容
