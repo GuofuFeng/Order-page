@@ -1907,7 +1907,9 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
         break;
       }
       case 'EACH': {
-        const prefix = groups[1];
+        // 从完整匹配文本提取"各/每/金额"之前的前缀，捕获噪音词中间隔开的属性词（如'红波单各10'→'红波单'）
+        const prefixFull = match.original.replace(/(?:各号|每号|各|每|买|压|个|下注)\s*[\d.]+.*$/, '').trim();
+        const prefix = prefixFull || groups[1];
         const isFlat = prefix.includes('独平') || prefix.includes('平码');
         const cleanPrefix = prefix.replace('独平', '').replace('平码', '');
         const amt = chineseToNumber(groups[2]);
@@ -1981,7 +1983,9 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
         break;
       }
       case 'GENERIC': {
-        const prefix = groups[1];
+        // 从完整匹配文本提取属性词前缀，捕获噪音词中间隔开的属性词（如'红波单各10'→'红波单'）
+        const prefixFull = match.original.replace(/(?:各号|每号|各|每|买|压|个|下注)?\s*[\d.]+.*$/, '').trim();
+        const prefix = prefixFull || groups[1];
         const isFlat = prefix.includes('独平') || prefix.includes('平码');
         const cleanPrefix = prefix.replace('独平', '').replace('平码', '');
         const amt = chineseToNumber(groups[2]);
