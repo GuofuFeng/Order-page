@@ -2883,7 +2883,6 @@ export default function App() {
 
     let isTeXiaoContext = false;
     let isCombinationContext = false;
-    const renderedZodiacs = new Set<string>();
 
     return parts.map((part, partIdx) => {
       if (!part) return null;
@@ -2958,8 +2957,6 @@ export default function App() {
         } else if (part === '平码' || part === '独平') {
           return <span key={partIdx} className="text-blue-600 font-bold">{part}</span>;
         } else if (zodiacSet.has(part)) {
-          if (renderedZodiacs.has(part)) return null; // 跳过重复生肖
-          renderedZodiacs.add(part);
           if (part === winningZodiacSpecial) {
             return <span key={partIdx} className="text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded">{part}</span>;
           } else if (!isTeXiaoContext && winningZodiacsNormal.includes(part)) {
