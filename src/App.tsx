@@ -755,7 +755,7 @@ export default function App() {
   const [selectedLotteryType, setSelectedLotteryType] = useState<string>(() => loadFromStorage(STORAGE_KEYS.SELECTED_LOTTERY_TYPE, lotteryTypes[0]));
   const [isLotteryTypeLocked, setIsLotteryTypeLocked] = useState<boolean>(() => loadFromStorage(STORAGE_KEYS.IS_LOTTERY_TYPE_LOCKED, false));
   const [selectedBasketId, setSelectedBasketId] = useState<string>(() => loadFromStorage(STORAGE_KEYS.SELECTED_BASKET_ID, 'A'));
-  const [baskets, setBaskets] = useState<string[]>(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J']);
+  const [baskets, setBaskets] = useState<string[]>(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T']);
 
   const [allPendingBets, setAllPendingBets] = useState<Record<string, BetOrder[]>>({});
   const hasPendingSyncedRef = useRef(false); // Track if pending bets have been synced from server
@@ -3856,7 +3856,8 @@ export default function App() {
                         </button>
                       )}
                     </div>
-                    <div className="flex bg-stone-100 p-1 rounded-xl">
+                    <div className="overflow-x-auto scrollbar-hide">
+                      <div className="flex bg-stone-100 p-1 rounded-xl w-max">
                       {baskets.map(b => {
                         const isEditing = editingBasketId === b;
                         const displayName = getBasketDisplayName(b);
@@ -3897,6 +3898,7 @@ export default function App() {
                       })}
                     </div>
                   </div>
+                </div>
                 </div>
               </section>
 
@@ -4777,10 +4779,10 @@ export default function App() {
         ) : (
           /* Betting Confirmation Page (注单页) */
           <div className="flex-grow flex flex-col gap-6 overflow-hidden max-w-[1400px] mx-auto w-full p-6">
-            <div className="flex justify-between items-center shrink-0">
-              <div className="flex items-center gap-4">
-                <h1 className="text-2xl font-black text-stone-950 tracking-tighter uppercase">注单管理中心</h1>
-                <div className="flex bg-stone-100 p-1 rounded-xl">
+            <div className="flex items-center gap-3 shrink-0">
+              <h1 className="text-2xl font-black text-stone-950 tracking-tighter uppercase shrink-0">注单管理中心</h1>
+              <div className="flex-1 min-w-0 overflow-x-auto scrollbar-hide">
+                <div className="flex bg-stone-100 p-1 rounded-xl w-max">
                   {baskets.map(b => {
                     const isEditing = editingBasketId === b;
                     const displayName = getBasketDisplayName(b);
@@ -4812,7 +4814,7 @@ export default function App() {
                           setEditingBasketId(b);
                           setEditingBasketName(basketPresets[b]?.name || '');
                         }}
-                        className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${selectedBasketId === b ? 'bg-white text-stone-950 shadow-sm' : 'text-stone-400 hover:text-stone-600'}`}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${selectedBasketId === b ? 'bg-white text-stone-950 shadow-sm' : 'text-stone-400 hover:text-stone-600'}`}
                         title="双击可重命名"
                       >
                         {displayName}
@@ -4821,20 +4823,20 @@ export default function App() {
                   })}
                 </div>
               </div>
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-3 shrink-0">
                 <div className="flex flex-col items-end">
                   <span className="text-[10px] text-stone-400 uppercase tracking-widest">{getBasketDisplayName(selectedBasketId)} 总金额</span>
-                  <span className="text-xl font-bold text-emerald-600">
+                  <span className="text-lg font-bold text-emerald-600">
                     ¥ {todayBets.reduce((sum, o) => sum + o.total, 0).toLocaleString()}
                   </span>
                 </div>
-                <div className="flex flex-col items-end mr-4">
-                  <span className="text-[10px] text-stone-400 uppercase tracking-widest">当日中奖总金额</span>
-                  <span className={`text-xl font-bold ${todayTotalWin > 0 ? 'text-rose-600' : 'text-stone-400'}`}>
+                <div className="flex flex-col items-end">
+                  <span className="text-[10px] text-stone-400 uppercase tracking-widest">当日中奖</span>
+                  <span className={`text-lg font-bold ${todayTotalWin > 0 ? 'text-rose-600' : 'text-stone-400'}`}>
                     ¥ {todayTotalWin.toLocaleString()}
                   </span>
                 </div>
-                <div className="flex flex-col items-end mr-4 border-l border-stone-200 pl-4">
+                <div className="flex flex-col items-end border-l border-stone-200 pl-3">
                   <div className="flex items-center gap-1">
                     <span className="text-[10px] text-stone-400 uppercase tracking-widest">抽水比例</span>
                     {isEditingCommission ? (
