@@ -114,6 +114,8 @@ export interface BetItem {
   lotteryType?: string;
   _start?: number;
   _end?: number;
+  // 🔴 新增：正码定位位置（1-6），用于覆盖默认的特码（第7个号码）判断位置
+  position?: number;
 }
 
 export interface ParsedInput {
@@ -234,16 +236,17 @@ export const REGEX_HEAD_TAIL = new RegExp(BOUNDARY + '(\\d+)(头|尾)(?![^\\d\\n
 export const REGEX_SPECIAL_ATTR = new RegExp(BOUNDARY + '(红波|蓝波|绿波|大数|小数|单数|双数|合单|合双|红单|红双|蓝单|蓝双|绿单|绿双)(?![^\\d\\n\\r]*?(?:各|每|买|压|个))[^\\d]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?' + LOOKAHEAD_LOOSE, 'g');
 
 // 正码定位下注：正[一二三四五六] + 特码属性 或 号码列表 + 金额
+// 注意：属性词部分已扩展支持简写形式（红/绿/蓝/大/小/单/双）和组合属性（红单/红双等）
 export const REGEX_ZHENGMA_POSITION = new RegExp(
   BOUNDARY +
   '正([一二三四五六])' +
   '(?:特码|特)?' +
   '(?:' +
-    '(红波|蓝波|绿波|大数|小数|单数|双数|合单|合双|红单|红双|蓝单|蓝双|绿单|绿双)' +
+    '(红波|蓝波|绿波|大数|小数|单数|双数|合单|合双|红单|红双|蓝单|蓝双|绿单|绿双|红|绿|蓝|大|小|单|双)' +
     '|' +
     '((?:\\d{1,2}[\\s,，。；;.、/\\-*\\+]*)+\\d{1,2}|\\d{1,2})' +
   ')' +
-  '[^\\d\\n\\r]*?(?:各号|每号|各|每|买|压|个)?' +
+  '[^\\d\\n\\r]*?(?:各号|每号|各|每|买|压|个|下注)?' +
   '(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)' +
   '(?:米|个|元|块|斤|文|闷)?' +
   LOOKAHEAD_LOOSE,
@@ -283,7 +286,7 @@ export const REGEX_TUO_ZODIAC = new RegExp(BOUNDARY + '([二三四五2345两])[�
 export const REGEX_TUO_ZODIAC_V3 = new RegExp(BOUNDARY + '((?:[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕][\\s,，。；;.、/\\-*]*)+)[拖拖]((?:[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕][\\s,，。；;.、/\\-*]*)+)([二三四五六七八九十2345678910两])(?:连肖|连|连各|连每)?(?:各组|每组)?[^\\d]*?(?:各|每|买|压|个)?[^\\d]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
 export const REGEX_TUO_ZODIAC_V4 = new RegExp(BOUNDARY + '(?<!\\d)([二三四五2345两])(?:连肖|连|连各|连每)?((?:[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕][\\s,，。；;.、/\\-*]*)+)[拖拖]((?:[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕][\\s,，。；;.、/\\-*]*)+)[^\\d]*?(?:各|每|买|压|个)?[^\\d]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
 
-export const REGEX_GENERIC = new RegExp(BOUNDARY_STRICT + '((?:(?!各|每|买|压|个|下注|各号|每号|平(?!码)|复(?!码)|连|拖|三中三|二中二|三中二|特碰|特肖|特码|包肖|包(?!肖)|平特|平肖|不中|六中|五中|四中|六肖|五肖|四肖|6中|5中|4中|二尾|三尾|四尾|五尾|两尾|连肖|连尾)[0-9,，。；;.、/ \\t\\+\\-\\(\\)\\[\\]\\{\\}\\*:\\uff1a\\u4e00-\u9fa5])*?(?:大|小|单|双|红|绿|蓝|家|野|男|女|天|地|吉|凶|美|丑|合单|合双)+)[^\\d]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|#)?' + LOOKAHEAD_LOOSE, 'g');
+export const REGEX_GENERIC = new RegExp(BOUNDARY_STRICT + '((?:(?!各|每|买|压|个|下注|各号|每号|平(?!码)|复(?!码)|连|拖|三中三|二中二|三中二|特碰|特肖|特码|包肖|包(?!肖)|平特|平肖|不中|六中|五中|四中|六肖|五肖|四肖|6中|5中|4中|二尾|三尾|四尾|五尾|两尾|连肖|连尾)[0-9,，。；;.、/ \\t\\+\\-\\(\\)\\[\\]\\{\\}\\*:\\uff1a\\u4e00-\u9fa5])*(?:大|小|单|双|红|绿|蓝|家|野|男|女|天|地|吉|凶|美|丑|合单|合双)+)[^\\d]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|#)?' + LOOKAHEAD_LOOSE, 'g');
 
 export const normalizeLotteryTypes = (text: string): string => {
   let processedText = text;
@@ -747,8 +750,10 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
         break;
       }
       case 'ZHENGMA_POSITION': {
+        // 🔴 '正x' 仅作为位置指令，位置定位由 wrapper 层的 zhengmaPositionMap 处理。
+        // 这里只处理不包含定位指令的残留匹配（理论上应被空格替换干净），
+        // 以及传统 '正X特+号码' 格式（若 wrapper 未拦截）。
         const posChar = groups[1];
-        const attr = groups[2];
         const numsStr = groups[3];
         const amt = chineseToNumber(groups[4]);
 
@@ -756,12 +761,7 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
         const position = posMap[posChar];
         if (!position || !amt) break;
 
-        if (attr) {
-          const bet: ZhengmaPositionBet = { position, attr, amount: amt };
-          item.zhengmaPositionBets.push(bet);
-          item.total += amt;
-          result.parsedZhengmaPositionBets.push(bet);
-        } else if (numsStr) {
+        if (numsStr) {
           const nums = numsStr.match(/\d{1,2}/g)?.map((m: string) => parseInt(m, 10)).filter((n: number) => n >= 1 && n <= 49) || [];
           nums.forEach((n: number) => {
             const bet: ZhengmaPositionBet = { position, numbers: [n], amount: amt };
@@ -773,6 +773,9 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
         result.lastAmount = amt;
         break;
       }
+      // 🔴 新增：正码定位下注（通过 position 字段处理，不走 ZHENGMA_POSITION 正则）
+      // 这种情况由 wrapper 层的 zhengmaPositionMap 处理，item.position 已设置
+      // 这里只处理传统的 '正X特+号码' 格式
       case 'SIX_ZODIAC': {
         const zodiacStr = groups[1];
         const amt = chineseToNumber(groups[2]);
@@ -1262,7 +1265,7 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
         const numsList: number[] = [];
 
         if (tails) {
-          tails.forEach(tailChar => {
+          tails.forEach((tailChar: string) => {
             const tail = parseInt(tailChar);
             for (let i = 1; i <= 49; i++) {
               if (i % 10 === tail) {
@@ -1298,7 +1301,7 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
         const numsList: number[] = [];
         const digitMatches = content.match(/\d+/g);
         if (digitMatches) {
-          digitMatches.forEach(m => {
+          digitMatches.forEach((m: string) => {
             const n = parseInt(m);
             if (n >= 1 && n <= 49) numsList.push(n);
           });
@@ -1406,7 +1409,7 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
         const amt = chineseToNumber(groups[3]);
         
         let totalNums = 0;
-        digits.forEach(digit => {
+        digits.forEach((digit: string) => {
           const d = parseInt(digit);
           let nums: number[] = [];
           if (type === '头') {
@@ -1443,7 +1446,7 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
         const amt = chineseToNumber(groups[2]);
         const tails = tailStr.split('').map(Number);
         let totalAmt = 0;
-        tails.forEach(tail => {
+        tails.forEach((tail: number) => {
           item.tailDeltas[tail] = (item.tailDeltas[tail] || 0) + amt;
           totalAmt += amt;
           result.parsedTailBets[tail] = (result.parsedTailBets[tail] || 0) + amt;
@@ -1547,7 +1550,7 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
         const baseMatches = baseStr.match(/\d{1,2}/g);
         const baseNumbers: number[] = [];
         if (baseMatches) {
-          baseMatches.forEach(m => {
+          baseMatches.forEach((m: string) => {
             const n = parseInt(m);
             if (n >= 1 && n <= 49) baseNumbers.push(n);
           });
@@ -1557,7 +1560,7 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
         const followerMatches = followerStr.match(/\d{1,2}/g);
         const followerNumbers: number[] = [];
         if (followerMatches) {
-          followerMatches.forEach(m => {
+          followerMatches.forEach((m: string) => {
             const n = parseInt(m);
             if (n >= 1 && n <= 49) followerNumbers.push(n);
           });
@@ -1863,7 +1866,7 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
             if (strongSeparators.test(numsStr)) {
               // 有强分隔符：按分组处理，每组独立计算
               const segments = numsStr.split(strongSeparators).filter(Boolean);
-              segments.forEach(seg => {
+              segments.forEach((seg: string) => {
                 const segTokens = getTokens(seg);
                 const segNums: number[] = [];
                 segTokens.forEach(st => segNums.push(...getNumbersForToken(st)));
@@ -1967,8 +1970,8 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
 
         if (num1 && amt1) {
           const a = chineseToNumber(amt1);
-          const nums = num1.match(/\d+/g)?.map(Number).filter(n => n >= 1 && n <= 49) || [];
-          nums.forEach(n => {
+          const nums = num1.match(/\d+/g)?.map(Number).filter((n: number) => n >= 1 && n <= 49) || [];
+          nums.forEach((n: number) => {
             const subItem = createEmptyBetItem(`${n}平码${amt1}`);
             subItem.flatNumberDeltas[n] = (subItem.flatNumberDeltas[n] || 0) + a;
             subItem.total = a;
@@ -2296,6 +2299,33 @@ export const parseBetInput = (inputText: string, replacements?: TextReplacement[
   // 将 '@' 替换为空格以防止阻碍边界断言匹配
   applyReplacement(/@/g, () => ' ');
 
+  // 🔴 新增：正码定位指令提取（必须在所有其他预处理之前）
+  // 将 '正[一二三四五六]' 替换为等长空格，让后续文本按原逻辑解析
+  // 记录位置映射：processedText中的起始索引 -> position (1-6)
+  const zhengmaPositionMap = new Map<number, number>(); // startIndex(in processedText) -> position
+  const posMap: Record<string, number> = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6 };
+  const zhengmaRegex = /正([一二三四五六])/g;
+  let zhengmaMatch;
+  while ((zhengmaMatch = zhengmaRegex.exec(preprocessed)) !== null) {
+    const pos = posMap[zhengmaMatch[1]];
+    if (pos) {
+      // 此时 indexMap 还是恒等映射，preprocessed 索引 == processedText 索引
+      zhengmaPositionMap.set(zhengmaMatch.index, pos);
+    }
+  }
+  // 替换为等长空格（保持索引映射）
+  applyReplacement(/正[一二三四五六]/g, (match) => ' '.repeat(match.length));
+
+  // 🔴 新增：正码定位指令的原始文本记录（用于高亮）
+  // zhengmaPositionMap 的 key 是 processedText 中的索引（替换前），直接使用
+  const zhengmaOriginalTexts: { start: number; end: number; text: string }[] = [];
+  zhengmaPositionMap.forEach((pos, start) => {
+    const match = processedText.substring(start, start + 10).match(/正[一二三四五六]/);
+    if (match) {
+      zhengmaOriginalTexts.push({ start, end: start + match[0].length, text: match[0] });
+    }
+  });
+
   // 🔴 新增：生肖属性关键字替换（必须在宏展开之前）
   // 将双字符生肖属性关键字替换为单字符占位符，避免与波色/五行冲突
   applyReplacement(/金肖/g, () => ZODIAC_ATTR_PLACEHOLDERS['金肖']);
@@ -2379,7 +2409,7 @@ export const parseBetInput = (inputText: string, replacements?: TextReplacement[
     // 将常见的标点符号如 。 ， 、 / - 以及空格统一分割
     const counts = countsStr.split(/[\s\-.。，,、\/]+/).filter(Boolean);
     const suffix = (prefix || '') + amtStr;
-    const expanded = counts.map(c => `${zodiacs}复式${c}连${suffix}`).join(',');
+    const expanded = counts.map((c: string) => `${zodiacs}复式${c}连${suffix}`).join(',');
     return expanded;
   });
 
@@ -2391,6 +2421,64 @@ export const parseBetInput = (inputText: string, replacements?: TextReplacement[
 
   // 2. 调用原始核心解析器
   const parsed = parseBetInputOriginal(preprocessed);
+
+  // 🔴 新增：为带有正码定位指令的 BetItem 标记 position
+  // '正[一二三四五六]' 已在预处理阶段被替换为等长空格，
+  // 后续文本按原逻辑解析。此处将位置指令应用到紧随其后的解析结果上。
+  // 匹配策略：item._start 映射回 processedText 后，找到最近的前置指令。
+  // 关键约束：每个指令只能被一个 item 使用（"一次性消费"），
+  // 指令与 item 之间不能有强分隔符或彩种边界。
+  const sortedPositions = Array.from(zhengmaPositionMap.entries()).sort((a, b) => a[0] - b[0]);
+
+  // 分隔符集合：这些字符表示下注组的边界
+  // 注意：逗号在中文输入中常用于分隔，但在"正X，属性各金额"格式中可能只是标点
+  // 我们把换行、句号、分号、以及彩种名称作为强分隔符
+  const STRONG_SEPARATORS = /[\n\r。；;]/;
+  // 彩种名称也作为边界（新澳、老澳、澳门、香港等）
+  const LOTTERY_BOUNDARY = new RegExp(`(?:${lotteryTypes.join('|')}|${LOTTERY_ALIASES})`, 'g');
+
+  // 跟踪已被使用的指令起始位置
+  const usedPositions = new Set<number>();
+
+  // 按 _start 排序 items，确保按顺序处理
+  const sortedItems = [...parsed.items].sort((a, b) => (a._start || 0) - (b._start || 0));
+
+  sortedItems.forEach(item => {
+    if (item._start === undefined) return;
+    // 将 preprocessed 中的索引映射回 processedText 的索引
+    const startInProcessed = item._start < indexMap.length ? indexMap[item._start] : -1;
+    if (startInProcessed < 0) return;
+
+    // 找到 startInProcessed 之前最近的【未使用】指令
+    let closestPos = -1;
+    let closestStart = -1;
+    for (const [posStart, pos] of sortedPositions) {
+      if (posStart <= startInProcessed && posStart > closestStart && !usedPositions.has(posStart)) {
+        closestStart = posStart;
+        closestPos = pos;
+      }
+    }
+
+    // 如果找到了未使用的指令，检查指令与 item 之间是否有强分隔符或彩种边界
+    if (closestPos > 0 && closestStart >= 0) {
+      // 检查指令结束位置到 item 开始位置之间的文本
+      const betweenText = processedText.substring(closestStart + 2, startInProcessed);
+      const hasStrongSeparator = STRONG_SEPARATORS.test(betweenText);
+
+      // 检查之间是否有彩种名称（表示新的下注段落）
+      LOTTERY_BOUNDARY.lastIndex = 0;
+      const hasLotteryBoundary = LOTTERY_BOUNDARY.test(betweenText);
+
+      // 如果没有强分隔符且没有彩种边界，应用位置
+      if (!hasStrongSeparator && !hasLotteryBoundary) {
+        item.position = closestPos;
+        usedPositions.add(closestStart); // 标记为已使用
+        // 🔴 将"正x"前缀添加到 item.text，以便在所有展示场景中显示
+        const posChar = ['一','二','三','四','五','六'][closestPos - 1];
+        item.text = `正${posChar}${item.text}`;
+      }
+    }
+  });
 
   // 🔴 整体合并机制：针对形如 "龙猪鸡蛇鼠狗复3.4.5连各10" 的解析处理，
   // 原始解析器现在会对各个连肖产生多个独立 BetItem（因为逗号被展开了）。
@@ -2582,6 +2670,11 @@ export const parseBetInput = (inputText: string, replacements?: TextReplacement[
       }
     });
   }
+
+  // 🔴 新增：正码定位指令的高亮（将"正X"前缀加入 validPhrases）
+  zhengmaOriginalTexts.forEach(item => {
+    validPhrases.add(item.text);
+  });
 
   // 🔴 机制三：针对会改变物理长度的预处理替换（生肖组宏替换、复式多连、后置多组连肖），
   // 直接利用其原始匹配正则特征，去 inputText 中进行捞词，强行加入 validPhrases 避开区间计算偏差与 indexOf 失败。
