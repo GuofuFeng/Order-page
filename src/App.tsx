@@ -181,7 +181,7 @@ const CollapsibleBetItem: React.FC<CollapsibleBetItemProps> = React.memo(functio
         <div className="text-stone-600 font-mono text-[10px] leading-relaxed whitespace-pre-wrap flex-grow">
           {renderHighlightedText(item.text, item.lotteryType)}
         </div>
-        <button 
+        <button
           onClick={() => onDelete(item.id)}
           className="opacity-0 group-hover:opacity-100 p-1 text-stone-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all shrink-0"
           title="删除此条"
@@ -236,6 +236,12 @@ const CollapsibleBetItem: React.FC<CollapsibleBetItemProps> = React.memo(functio
               ) : 'zodiacs' in sub ? (
                 <span>{sub.type || '连肖'} {sub.zodiacs.join('')} {sub.amount}元</span>
               ) : null}
+            </div>
+          ))}
+          {/* 🔴 新增：正码定位下注详情 */}
+          {(item.zhengmaPositionBets || []).map((bet: any, idx: number) => (
+            <div key={`zp-${idx}`} className="text-[9px] text-stone-500 font-mono py-0.5 border-b border-stone-50 last:border-0">
+              <span>正{['一','二','三','四','五','六'][bet.position - 1]}{bet.attr || (bet.numbers?.map((n: number) => formatNumber(n)).join(','))} {bet.amount}元</span>
             </div>
           ))}
         </div>
@@ -433,7 +439,8 @@ const BatchImportRow: React.FC<BatchImportRowProps> = React.memo(({ row, idx, on
             draws,
             lType,
             specialMultipliers,
-            item.zhengmaPositionBets || []
+            item.zhengmaPositionBets || [],
+            item.position // 🔴 新增：传递正码定位位置
           );
           segBreakdown.push(...itemBreakdown);
         });
@@ -649,7 +656,8 @@ const BatchImportRow: React.FC<BatchImportRowProps> = React.memo(({ row, idx, on
 const zodiacSet = new Set<string>(zodiacs);
 
 // 注单内容分割正则（只编译一次）
-const BET_CONTENT_SPLIT_REGEX = /(三中三二中二|二中二三中三|三中三|二中二|三中二|特碰|特肖|平码|独平|平?\d+尾|\d+头|正[一二三四五六]|\d{1,2}|[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑]|红单|红双|蓝单|蓝双|绿单|绿双|单|双|大|小|红|绿|蓝|家|野|男|女|天|地|吉|凶|美|丑|合单|合双|[五六七八九十]{1,2}不中|\d{1,2}不中|拖|红波|蓝波|绿波|大数|小数|单数|双数|金肖|木肖|水肖|火肖|土肖|红肖|蓝肖|绿肖|前肖|后肖|金|木|水|火|土|不要|其他各|其他)/;
+// 🔴 正码定位下注：正[一二三四五六] 作为整体匹配前缀，后续文本按原逻辑解析
+const BET_CONTENT_SPLIT_REGEX = /(三中三二中二|二中二三中三|三中三|二中二|三中二|特碰|特肖|平码|独平|平?\d+尾|\d+头|正[一二三四五六](?:特|特码)?|正[一二三四五六]|\d{1,2}|[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑]|红单|红双|蓝单|蓝双|绿单|绿双|单|双|大|小|红|绿|蓝|家|野|男|女|天|地|吉|凶|美|丑|合单|合双|[五六七八九十]{1,2}不中|\d{1,2}不中|拖|红波|蓝波|绿波|大数|小数|单数|双数|金肖|木肖|水肖|火肖|土肖|红肖|蓝肖|绿肖|前肖|后肖|金|木|水|火|土|不要|其他各|其他)/;
 
 // 占位符还原映射（模块级，只创建一次）
 const PLACEHOLDER_RESTORE_MAP: Record<string, string> = {
@@ -1526,7 +1534,8 @@ export default function App() {
               draws,
               lType,
               specialMultipliers,
-              item.zhengmaPositionBets || []
+              item.zhengmaPositionBets || [],
+              item.position // 🔴 新增：传递正码定位位置
             );
             rowWin += win || 0;
           });
@@ -1564,7 +1573,8 @@ export default function App() {
           drawNumbers[item.lotteryType],
           item.lotteryType,
           specialMultipliers,
-          item.zhengmaPositionBets || []
+          item.zhengmaPositionBets || [],
+          item.position // 🔴 新增：传递正码定位位置
         );
         return itemSum + (win || 0);
       }, 0);
@@ -1603,7 +1613,8 @@ export default function App() {
               drawNumbers[item.lotteryType],
               item.lotteryType,
               specialMultipliers,
-              item.zhengmaPositionBets || []
+              item.zhengmaPositionBets || [],
+              item.position // 🔴 新增：传递正码定位位置
             );
             return sum + (win || 0);
           }, 0);
@@ -1625,7 +1636,8 @@ export default function App() {
                 item.combinationWinDeltas || [],
                 item.specialAttributeDeltas || {},
                 drawNumbers[item.lotteryType],
-                item.zhengmaPositionBets || []
+                item.zhengmaPositionBets || [],
+                item.position // 🔴 新增：传递正码定位位置
               );
               Object.entries(details).forEach(([type, amt]) => {
                 acc[type] = (acc[type] || 0) + amt;
@@ -2022,13 +2034,14 @@ export default function App() {
             tailDeltas: item.tailDeltas,
             specialAttributeDeltas: item.specialAttributeDeltas,
             multiZodiacDeltas: [...item.multiZodiacBets],
-            sixZodiacDeltas: [...item.sixZodiacBets], 
-            fiveZodiacDeltas: [...item.fiveZodiacBets], 
+            sixZodiacDeltas: [...item.sixZodiacBets],
+            fiveZodiacDeltas: [...item.fiveZodiacBets],
             fourZodiacDeltas: [...item.fourZodiacBets],
             multiTailDeltas: [...item.multiTailBets],
             notInDeltas: [...item.notInBets],
             combinationWinDeltas: [...item.combinationWinBets],
             zhengmaPositionBets: [...(item.zhengmaPositionBets || [])],
+            position: item.position, // 🔴 新增：传递正码定位位置
             total: item.total,
             lotteryType,
             timestamp: Date.now()
@@ -2366,7 +2379,7 @@ export default function App() {
         : order.manualWinAmount !== undefined
           ? order.manualWinAmount
           : (order.items || []).reduce((sum, item) => {
-              const win = calculateWinAmount(item.numberDeltas, item.flatNumberDeltas || {}, item.zodiacDeltas, item.teXiaoDeltas || {}, item.tailDeltas, item.multiZodiacDeltas, item.sixZodiacDeltas, item.fiveZodiacDeltas, item.fourZodiacDeltas, item.multiTailDeltas, item.notInDeltas, item.combinationWinDeltas || [], item.specialAttributeDeltas || {}, drawNumbers[item.lotteryType], item.lotteryType, specialMultipliers, item.zhengmaPositionBets || []);
+              const win = calculateWinAmount(item.numberDeltas, item.flatNumberDeltas || {}, item.zodiacDeltas, item.teXiaoDeltas || {}, item.tailDeltas, item.multiZodiacDeltas, item.sixZodiacDeltas, item.fiveZodiacDeltas, item.fourZodiacDeltas, item.multiTailDeltas, item.notInDeltas, item.combinationWinDeltas || [], item.specialAttributeDeltas || {}, drawNumbers[item.lotteryType], item.lotteryType, specialMultipliers, item.zhengmaPositionBets || [], item.position);
               return sum + (win || 0);
             }, 0);
 
@@ -2376,7 +2389,7 @@ export default function App() {
           ? order.manualWinType
           : (() => {
               const winDetailsMap = (order.items || []).reduce((acc, item) => {
-                const details = getWinningDetails(item.numberDeltas, item.flatNumberDeltas || {}, item.zodiacDeltas, item.teXiaoDeltas || {}, item.tailDeltas, item.multiZodiacDeltas, item.sixZodiacDeltas, item.fiveZodiacDeltas, item.fourZodiacDeltas, item.multiTailDeltas, item.notInDeltas, item.combinationWinDeltas || [], item.specialAttributeDeltas || {}, drawNumbers[item.lotteryType], item.zhengmaPositionBets || []);
+                const details = getWinningDetails(item.numberDeltas, item.flatNumberDeltas || {}, item.zodiacDeltas, item.teXiaoDeltas || {}, item.tailDeltas, item.multiZodiacDeltas, item.sixZodiacDeltas, item.fiveZodiacDeltas, item.fourZodiacDeltas, item.multiTailDeltas, item.notInDeltas, item.combinationWinDeltas || [], item.specialAttributeDeltas || {}, drawNumbers[item.lotteryType], item.zhengmaPositionBets || [], item.position);
                 Object.entries(details).forEach(([type, amt]) => {
                   acc[type] = (acc[type] || 0) + amt;
                 });
@@ -2609,23 +2622,24 @@ export default function App() {
       }
       const orderWin = (order.items || []).reduce((itemSum, item) => {
         const breakdown = getWinningBreakdown(
-          item.numberDeltas, 
-          item.flatNumberDeltas || {}, 
-          item.zodiacDeltas, 
-          item.teXiaoDeltas || {}, 
-          item.tailDeltas, 
-          item.multiZodiacDeltas, 
-          item.sixZodiacDeltas, 
-          item.fiveZodiacDeltas, 
-          item.fourZodiacDeltas, 
-          item.multiTailDeltas, 
-          item.notInDeltas, 
-          item.combinationWinDeltas || [], 
-          item.specialAttributeDeltas || {}, 
-          drawNumbers[item.lotteryType], 
+          item.numberDeltas,
+          item.flatNumberDeltas || {},
+          item.zodiacDeltas,
+          item.teXiaoDeltas || {},
+          item.tailDeltas,
+          item.multiZodiacDeltas,
+          item.sixZodiacDeltas,
+          item.fiveZodiacDeltas,
+          item.fourZodiacDeltas,
+          item.multiTailDeltas,
+          item.notInDeltas,
+          item.combinationWinDeltas || [],
+          item.specialAttributeDeltas || {},
+          drawNumbers[item.lotteryType],
           item.lotteryType,
           specialMultipliers,
-          item.zhengmaPositionBets || []
+          item.zhengmaPositionBets || [],
+          item.position // 🔴 新增：传递正码定位位置
         );
 
         breakdown.forEach(b => {
@@ -2638,23 +2652,24 @@ export default function App() {
         });
 
         const win = calculateWinAmount(
-          item.numberDeltas, 
-          item.flatNumberDeltas || {}, 
-          item.zodiacDeltas, 
-          item.teXiaoDeltas || {}, 
-          item.tailDeltas, 
-          item.multiZodiacDeltas, 
-          item.sixZodiacDeltas, 
-          item.fiveZodiacDeltas, 
-          item.fourZodiacDeltas, 
-          item.multiTailDeltas, 
-          item.notInDeltas, 
-          item.combinationWinDeltas || [], 
-          item.specialAttributeDeltas || {}, 
-          drawNumbers[item.lotteryType], 
+          item.numberDeltas,
+          item.flatNumberDeltas || {},
+          item.zodiacDeltas,
+          item.teXiaoDeltas || {},
+          item.tailDeltas,
+          item.multiZodiacDeltas,
+          item.sixZodiacDeltas,
+          item.fiveZodiacDeltas,
+          item.fourZodiacDeltas,
+          item.multiTailDeltas,
+          item.notInDeltas,
+          item.combinationWinDeltas || [],
+          item.specialAttributeDeltas || {},
+          drawNumbers[item.lotteryType],
           item.lotteryType,
           specialMultipliers,
-          item.zhengmaPositionBets || []
+          item.zhengmaPositionBets || [],
+          item.position // 🔴 新增：传递正码定位位置
         );
         return itemSum + (win || 0);
       }, 0);
@@ -2939,7 +2954,7 @@ export default function App() {
         return <span key={partIdx} className="text-stone-400 font-medium mx-0.5">{part}</span>;
       }
 
-      if (/^正[一二三四五六]$/.test(part)) {
+      if (/^正[一二三四五六](?:特|特码)?$/.test(part)) {
         return <span key={partIdx} className="text-amber-600 font-bold">{part}</span>;
       }
 
@@ -5195,13 +5210,14 @@ export default function App() {
                                             tailDeltas: item.tailDeltas,
                                             specialAttributeDeltas: item.specialAttributeDeltas,
                                             multiZodiacDeltas: [...item.multiZodiacBets],
-                                            sixZodiacDeltas: [...item.sixZodiacBets], 
-                                            fiveZodiacDeltas: [...item.fiveZodiacBets], 
+                                            sixZodiacDeltas: [...item.sixZodiacBets],
+                                            fiveZodiacDeltas: [...item.fiveZodiacBets],
                                             fourZodiacDeltas: [...item.fourZodiacBets],
                                             multiTailDeltas: [...item.multiTailBets],
                                             notInDeltas: [...item.notInBets],
                                             combinationWinDeltas: [...item.combinationWinBets],
                                             zhengmaPositionBets: [...(item.zhengmaPositionBets || [])],
+                                            position: item.position, // 🔴 新增：传递正码定位位置
                                             total: item.total,
                                             lotteryType: lType,
                                             timestamp: newBets[originalIdx].timestamp
@@ -5472,13 +5488,14 @@ export default function App() {
                                                 tailDeltas: item.tailDeltas,
                                                 specialAttributeDeltas: item.specialAttributeDeltas,
                                                 multiZodiacDeltas: [...item.multiZodiacBets],
-                                                sixZodiacDeltas: [...item.sixZodiacBets], 
-                                                fiveZodiacDeltas: [...item.fiveZodiacBets], 
+                                                sixZodiacDeltas: [...item.sixZodiacBets],
+                                                fiveZodiacDeltas: [...item.fiveZodiacBets],
                                                 fourZodiacDeltas: [...item.fourZodiacBets],
                                                 multiTailDeltas: [...item.multiTailBets],
                                                 notInDeltas: [...item.notInBets],
                                                 combinationWinDeltas: [...item.combinationWinBets],
                                                 zhengmaPositionBets: [...(item.zhengmaPositionBets || [])],
+                                                position: item.position, // 🔴 新增：传递正码定位位置
                                                 total: item.total,
                                                 lotteryType: lType,
                                                 timestamp: newBets[originalIdx].timestamp
@@ -5549,7 +5566,7 @@ export default function App() {
                                             setEditingWinType(order.manualWinType);
                                           } else {
                                             const winDetailsMap = (order.items || []).reduce((acc, item) => {
-                                              const details = getWinningDetails(item.numberDeltas, item.flatNumberDeltas || {}, item.zodiacDeltas, item.teXiaoDeltas || {}, item.tailDeltas, item.multiZodiacDeltas, item.sixZodiacDeltas, item.fiveZodiacDeltas, item.fourZodiacDeltas, item.multiTailDeltas, item.notInDeltas, item.combinationWinDeltas || [], item.specialAttributeDeltas || {}, drawNumbers[item.lotteryType], item.zhengmaPositionBets || []);
+                                              const details = getWinningDetails(item.numberDeltas, item.flatNumberDeltas || {}, item.zodiacDeltas, item.teXiaoDeltas || {}, item.tailDeltas, item.multiZodiacDeltas, item.sixZodiacDeltas, item.fiveZodiacDeltas, item.fourZodiacDeltas, item.multiTailDeltas, item.notInDeltas, item.combinationWinDeltas || [], item.specialAttributeDeltas || {}, drawNumbers[item.lotteryType], item.zhengmaPositionBets || [], item.position);
                                               Object.entries(details).forEach(([type, amt]) => {
                                                 acc[type] = (acc[type] || 0) + amt;
                                               });
@@ -5565,7 +5582,7 @@ export default function App() {
                                             setEditingWinAmount(order.manualWinAmount);
                                           } else {
                                             const winAmt = (order.items || []).reduce((sum, item) => {
-                                              const win = calculateWinAmount(item.numberDeltas, item.flatNumberDeltas || {}, item.zodiacDeltas, item.teXiaoDeltas || {}, item.tailDeltas, item.multiZodiacDeltas, item.sixZodiacDeltas, item.fiveZodiacDeltas, item.fourZodiacDeltas, item.multiTailDeltas, item.notInDeltas, item.combinationWinDeltas || [], item.specialAttributeDeltas || {}, drawNumbers[item.lotteryType], item.lotteryType, specialMultipliers, item.zhengmaPositionBets || []);
+                                              const win = calculateWinAmount(item.numberDeltas, item.flatNumberDeltas || {}, item.zodiacDeltas, item.teXiaoDeltas || {}, item.tailDeltas, item.multiZodiacDeltas, item.sixZodiacDeltas, item.fiveZodiacDeltas, item.fourZodiacDeltas, item.multiTailDeltas, item.notInDeltas, item.combinationWinDeltas || [], item.specialAttributeDeltas || {}, drawNumbers[item.lotteryType], item.lotteryType, specialMultipliers, item.zhengmaPositionBets || [], item.position);
                                               return sum + (win || 0);
                                             }, 0);
                                             setEditingWinAmount(winAmt || '');

@@ -58,6 +58,8 @@ export interface BetOrder {
   notInDeltas: NotInBet[];
   combinationWinDeltas: CombinationWinBet[];
   zhengmaPositionBets?: ZhengmaPositionBet[];
+  // 🔴 新增：正码定位位置（1-6），用于覆盖默认的特码（第7个号码）判断位置
+  position?: number;
   total: number;
   lotteryType: string;
   timestamp: number;

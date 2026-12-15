@@ -169,7 +169,8 @@ export const calculateWinAmount = (
   drawNumbers: (number | '')[],
   lotteryType?: string,
   multipliers?: Record<string, number>,
-  zhengmaPositionBets: ZhengmaPositionBet[] = []
+  zhengmaPositionBets: ZhengmaPositionBet[] = [],
+  position?: number // 🔴 新增：正码定位位置（1-6），用于覆盖默认的特码（第7个号码）判断位置
 ): number | null => {
   if (!drawNumbers || drawNumbers.length < 7 || drawNumbers.some(n => n === '')) return null;
 
@@ -179,9 +180,15 @@ export const calculateWinAmount = (
   const drawNums = drawNumbers.filter((n): n is number => typeof n === 'number');
   const normalNums = drawNums.slice(0, 6); // First 6 numbers are "平码"
 
-  // 1. Special Number (特码) calculation
-  const specialNum = drawNumbers[6] as number;
-  const specialZodiac = getZodiacFromNumber(specialNum);
+  // 🔴 新增：确定目标位置（默认为第7个号码/特码）
+  const targetPosition = position || 7;
+  const targetIndex = targetPosition - 1;
+  const targetNum = drawNumbers[targetIndex] as number;
+  const targetZodiac = getZodiacFromNumber(targetNum);
+
+  // 1. Special Number (特码) calculation - 使用目标位置的号码
+  const specialNum = targetNum;
+  const specialZodiac = targetZodiac;
   // Ensure we check both numeric and string keys because JSON.parse converts numeric keys to strings
   const betAmount = numberDeltas[specialNum] || (numberDeltas as any)[specialNum.toString()];
   if (betAmount) {
@@ -446,7 +453,8 @@ export const getWinningDetails = (
   combinationWinDeltas: CombinationWinBet[] = [],
   specialAttributeDeltas: Record<string, number> = {},
   drawNumbers: (number | '')[],
-  zhengmaPositionBets: ZhengmaPositionBet[] = []
+  zhengmaPositionBets: ZhengmaPositionBet[] = [],
+  position?: number // 🔴 新增：正码定位位置（1-6）
 ): Record<string, number> => {
   if (!drawNumbers || drawNumbers.length < 7 || drawNumbers.some(n => n === '')) return {};
 
@@ -454,7 +462,11 @@ export const getWinningDetails = (
   const drawNums = drawNumbers.filter((n): n is number => typeof n === 'number');
   const normalNums = drawNums.slice(0, 6);
   const winningZodiacs = Array.from(new Set(drawNums.map(n => getZodiacFromNumber(n)).filter(Boolean)));
-  const specialNum = drawNumbers[6] as number;
+
+  // 🔴 新增：确定目标位置
+  const targetPosition = position || 7;
+  const targetIndex = targetPosition - 1;
+  const specialNum = drawNumbers[targetIndex] as number;
   const specialZodiac = getZodiacFromNumber(specialNum);
   const winningTails = Array.from(new Set(drawNums.map(n => n % 10)));
 
@@ -652,7 +664,8 @@ export const getWinningBreakdown = (
   drawNumbers: (number | '')[],
   lotteryType?: string,
   multipliers?: Record<string, number>,
-  zhengmaPositionBets: ZhengmaPositionBet[] = []
+  zhengmaPositionBets: ZhengmaPositionBet[] = [],
+  position?: number // 🔴 新增：正码定位位置（1-6）
 ): { type: string; amount: number; multiplier: number; win: number }[] => {
   if (!drawNumbers || drawNumbers.length < 7 || drawNumbers.some(n => n === '')) return [];
 
@@ -660,7 +673,11 @@ export const getWinningBreakdown = (
   const drawNums = drawNumbers.filter((n): n is number => typeof n === 'number');
   const normalNums = drawNums.slice(0, 6);
   const winningZodiacs = Array.from(new Set(drawNums.map(n => getZodiacFromNumber(n)).filter(Boolean)));
-  const specialNum = drawNumbers[6] as number;
+
+  // 🔴 新增：确定目标位置
+  const targetPosition = position || 7;
+  const targetIndex = targetPosition - 1;
+  const specialNum = drawNumbers[targetIndex] as number;
   const specialZodiac = getZodiacFromNumber(specialNum);
   const winningTails = Array.from(new Set(drawNums.map(n => n % 10)));
 
