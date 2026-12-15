@@ -87,6 +87,11 @@ export interface BatchImportEntry {
   content: string;
 }
 
+export interface WechatImportEntry extends BatchImportEntry {
+  sender?: string;   // 发件人名称
+  datetime?: string; // "2026年12月15日 21:25"
+}
+
 export interface AppState {
   confirmedBets: ConfirmedBet[];
   cumulativeAmounts: Record<number, number>;

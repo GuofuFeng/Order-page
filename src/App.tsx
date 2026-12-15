@@ -11,7 +11,7 @@ import { numbers, zodiacs, lotteryTypes, redNumbers, blueNumbers, greenNumbers, 
 import { STORAGE_KEYS, saveToStorage, loadFromStorage, getStorageKey } from './utils/storage';
 import { parseBetInput, parseMultiLotteryInput, chineseToNumber, REGEX_SIX_ZODIAC, REGEX_FIVE_ZODIAC, REGEX_FOUR_ZODIAC, REGEX_MULTI_ZODIAC, REGEX_MULTI_ZODIAC_ADVANCED, REGEX_MULTI_ZODIAC_V2, REGEX_TUO_ZODIAC_V3, REGEX_NOT_IN, REGEX_EACH, REGEX_GENERIC, REGEX_BAO, REGEX_TE_XIAO, REGEX_PING, REGEX_TAIL, REGEX_MULTI_TAIL_ADVANCED, REGEX_MULTI_TAIL_V2, REGEX_MULTI_TAIL_V3, REGEX_FLAT_NUMBER, REGEX_TUO_ZODIAC, REGEX_HEAD_TAIL, REGEX_COMBINATION_WIN, REGEX_FIVE_ELEMENTS, REGEX_EXCLUSION } from './utils/betParser';
 import { getZodiacFromNumber, formatNumber, checkIsWinner, calculateWinAmount, getWinningDetails, getWinningBreakdown } from './utils/winningCalculator';
-import { BetOrder, ConfirmedBet, MultiZodiacBet, NotInBet, CombinationWinBet, TextParsedData, BatchImportEntry, QuickPhrase, TextReplacement } from './types';
+import { BetOrder, ConfirmedBet, MultiZodiacBet, NotInBet, CombinationWinBet, TextParsedData, BatchImportEntry, WechatImportEntry, QuickPhrase, TextReplacement } from './types';
 import { useAuth } from './context/AuthContext';
 import { LoginRegister } from './components/LoginRegister';
 import { AdminPanel } from './components/AdminPanel';
@@ -655,6 +655,53 @@ const BatchImportRow: React.FC<BatchImportRowProps> = React.memo(({ row, idx, on
 // 生肖 Set：O(1) 查找代替数组 O(12) 遍历
 const zodiacSet = new Set<string>(zodiacs);
 
+// 微信消息日期行正则：匹配 "2026年12月15日 21:25" 格式
+const WECHAT_DATE_LINE_RE = /^\d{4}年\d{1,2}月\d{1,2}日\s+\d{1,2}:\d{2}$/;
+
+// 解析微信粘贴板内容：按"发件人 + 时间行"边界切割成独立消息
+function parseWeChatClipboard(text: string): WechatImportEntry[] {
+  const lines = text.split('\n');
+  const entries: WechatImportEntry[] = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+    const nextLine = (lines[i + 1] ?? '').trim();
+
+    if (WECHAT_DATE_LINE_RE.test(nextLine)) {
+      // lines[i] = 发件人，lines[i+1] = 时间
+      const sender = line.trim();
+      const datetime = nextLine;
+      i += 2;
+
+      // 收集内容行，直到下一个"发件人+时间"边界
+      const contentLines: string[] = [];
+      while (i < lines.length) {
+        const ahead = (lines[i + 1] ?? '').trim();
+        if (WECHAT_DATE_LINE_RE.test(ahead)) break; // 下一行是时间行 → 当前行是下一条消息的发件人
+        contentLines.push(lines[i]);
+        i++;
+      }
+
+      // 去掉末尾多余空行
+      while (contentLines.length > 0 && contentLines[contentLines.length - 1].trim() === '') {
+        contentLines.pop();
+      }
+
+      entries.push({
+        id: Math.random().toString(36).substr(2, 9),
+        sender,
+        datetime,
+        content: contentLines.join('\n'),
+      });
+    } else {
+      i++;
+    }
+  }
+
+  return entries;
+}
+
 // 注单内容分割正则（只编译一次）
 // 🔴 正码定位下注：正[一二三四五六] 作为整体匹配前缀，后续文本按原逻辑解析
 const BET_CONTENT_SPLIT_REGEX = /(三中三二中二|二中二三中三|三中三|二中二|三中二|特碰|特肖|平码|独平|平?\d+尾|\d+头|正[一二三四五六](?:特|特码)?|正[一二三四五六]|\d{1,2}|[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑]|红单|红双|蓝单|蓝双|绿单|绿双|单|双|大|小|红|绿|蓝|家|野|男|女|天|地|吉|凶|美|丑|合单|合双|[五六七八九十]{1,2}不中|\d{1,2}不中|拖|红波|蓝波|绿波|大数|小数|单数|双数|金肖|木肖|水肖|火肖|土肖|红肖|蓝肖|绿肖|前肖|后肖|金|木|水|火|土|不要|其他各|其他)/;
@@ -785,7 +832,7 @@ function useDragScroll() {
 
 export default function App() {
   const { user, loading: authLoading, logout, deductPoints } = useAuth();
-  const [currentPage, setCurrentPage] = useState<'order' | 'draw' | 'batch' | 'confirm' | 'admin'>('order');
+  const [currentPage, setCurrentPage] = useState<'order' | 'draw' | 'batch' | 'wechat' | 'confirm' | 'admin'>('order');
   const [selectedNumbers, setSelectedNumbers] = useState<Set<number>>(new Set());
   const [inputText, setInputText] = useState('');
   const [selectedLotteryType, setSelectedLotteryType] = useState<string>(() => loadFromStorage(STORAGE_KEYS.SELECTED_LOTTERY_TYPE, lotteryTypes[0]));
@@ -1214,6 +1261,23 @@ export default function App() {
   }, []);
   const handleBatchRowDelete = useCallback((rowId: string) => {
     setBatchRows((prev: BatchImportEntry[]) => prev.filter((r: BatchImportEntry) => r.id !== rowId));
+  }, []);
+
+  // WeChat Import state
+  const [wechatRows, setWechatRows] = useState<WechatImportEntry[]>([]);
+  const handleWechatRowUpdate = useCallback((rowId: string, content: string) => {
+    setWechatRows((prev) => prev.map((r) => r.id === rowId ? { ...r, content } : r));
+  }, []);
+  const handleWechatRowInsert = useCallback((rowId: string) => {
+    setWechatRows((prev) => {
+      const idx = prev.findIndex((r) => r.id === rowId);
+      const next = [...prev];
+      next.splice(idx + 1, 0, { id: Math.random().toString(36).substr(2, 9), content: '' });
+      return next;
+    });
+  }, []);
+  const handleWechatRowDelete = useCallback((rowId: string) => {
+    setWechatRows((prev) => prev.filter((r) => r.id !== rowId));
   }, []);
 
   // Filter confirmed bets by selected basket
@@ -3219,12 +3283,19 @@ export default function App() {
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="m16 10-4 4-4-4"/></svg>
                 开奖页
               </button>
-              <button 
+              <button
                 onClick={() => setCurrentPage('batch')}
                 className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${currentPage === 'batch' ? 'bg-stone-800 text-white shadow-md' : 'text-stone-500 hover:bg-stone-50'}`}
               >
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                 批量导入
+              </button>
+              <button
+                onClick={() => setCurrentPage('wechat')}
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${currentPage === 'wechat' ? 'bg-stone-800 text-white shadow-md' : 'text-stone-500 hover:bg-stone-50'}`}
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                微信导入
               </button>
               <button 
                 onClick={() => setCurrentPage('confirm')}
@@ -4834,6 +4905,224 @@ export default function App() {
                         onUpdate={handleBatchRowUpdate}
                         onInsert={handleBatchRowInsert}
                         onDelete={handleBatchRowDelete}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </main>
+          </div>
+        ) : currentPage === 'wechat' ? (
+          /* WeChat Import Page */
+          <div className="flex-grow flex flex-col gap-6 overflow-hidden p-6 max-w-[1400px] mx-auto w-full">
+            <header className="flex justify-between items-center shrink-0">
+              <div className="flex items-center gap-6">
+                <h1 className="text-2xl font-black text-stone-950 tracking-tighter uppercase">微信消息导入</h1>
+                <div className="h-8 w-px bg-stone-200"></div>
+                <div className="flex items-center gap-4">
+                  <span className="text-[10px] font-black text-stone-400 uppercase tracking-widest bg-stone-100 px-3 py-1.5 rounded-lg border border-stone-200">
+                    自动消息切割已启用
+                  </span>
+                  <div className="flex items-center gap-4 px-4 py-2 bg-stone-50 rounded-xl border border-stone-200">
+                    <div className="flex flex-col">
+                      <span className="text-[10px] font-black text-stone-400 tracking-widest uppercase">导入总注额</span>
+                      <span className="text-sm font-black text-stone-900 font-mono">¥{wechatRows.reduce((sum, row) => {
+                        const r = cachedParseMultiLotteryInput(row.content, textReplacements);
+                        return sum + r.segments.reduce((s, seg) => s + seg.parsed.items.reduce((si, item) => si + item.total, 0), 0);
+                      }, 0).toLocaleString()}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={async () => {
+                    try {
+                      const text = await navigator.clipboard.readText();
+                      if (!text.trim()) { alert('剪贴板内容为空'); return; }
+                      const parsed = parseWeChatClipboard(text);
+                      if (parsed.length === 0) {
+                        // 未检测到微信消息格式，整体作为一条追加
+                        setWechatRows((prev) => [...prev, { id: Math.random().toString(36).substr(2, 9), content: text }]);
+                        alert('未检测到微信时间戳格式，已将内容整体放入一行。');
+                      } else {
+                        setWechatRows((prev) => [...prev, ...parsed]);
+                      }
+                    } catch {
+                      alert('无法读取剪贴板，请检查浏览器权限，或使用 Ctrl+V 在下方文本框中粘贴。');
+                    }
+                  }}
+                  className="px-6 py-2.5 bg-emerald-600 text-white rounded-xl shadow-lg hover:bg-emerald-700 hover:-translate-y-0.5 active:translate-y-0 transition-all font-black text-xs cursor-pointer flex items-center gap-2"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+                  粘贴微信消息
+                </button>
+
+                <button
+                  disabled={wechatRows.length === 0}
+                  onClick={() => {
+                    if (window.confirm('确定要清空当前所有导入行吗？')) {
+                      setWechatRows([]);
+                    }
+                  }}
+                  className={`px-4 py-2.5 rounded-xl transition-all font-black text-xs border-2 ${wechatRows.length === 0 ? 'border-stone-100 text-stone-300 cursor-not-allowed' : 'border-stone-200 text-stone-400 hover:border-red-200 hover:text-red-500 active:scale-95'}`}
+                >
+                  清空列表
+                </button>
+
+                <div className="h-8 w-px bg-stone-200 mx-2"></div>
+
+                <div className="flex items-center gap-3">
+                  <div className="flex flex-col items-end">
+                    <span className="text-[10px] text-stone-400 uppercase tracking-widest">目标篮子</span>
+                    <select
+                      value={selectedBasketId}
+                      onChange={(e) => setSelectedBasketId(e.target.value)}
+                      className="bg-stone-100 border-none text-xs font-black p-1 rounded rounded-lg focus:ring-0 cursor-pointer"
+                    >
+                      {baskets.map(b => <option key={b} value={b}>{getBasketDisplayName(b)}</option>)}
+                    </select>
+                  </div>
+                  <button
+                    disabled={wechatRows.length === 0}
+                    onClick={() => {
+                      const validRows: { row: WechatImportEntry; result: any }[] = [];
+                      const invalidIndices: number[] = [];
+
+                      wechatRows.forEach((row, idx) => {
+                        const result = cachedParseMultiLotteryInput(row.content, textReplacements);
+                        const hasErrors = result.segments.some((s: any) => s.parsed.errors.length > 0) || (row.content.trim().length > 0 && result.segments.length === 0);
+                        const hasBets = result.segments.some((s: any) => s.parsed.items.length > 0);
+                        const hasLottery = result.segments.some((s: any) => !!s.lotteryType);
+
+                        if (hasBets && !hasErrors && hasLottery) {
+                          validRows.push({ row, result });
+                        } else {
+                          invalidIndices.push(idx);
+                        }
+                      });
+
+                      if (invalidIndices.length > 0) {
+                        const firstIdx = invalidIndices[0];
+                        const el = document.getElementById(`wechat-row-${firstIdx}`);
+                        if (el) {
+                          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                          el.classList.add('ring-4', 'ring-rose-500/50');
+                          setTimeout(() => el.classList.remove('ring-4', 'ring-rose-500/50'), 3000);
+                        }
+                        alert(`检测到 ${invalidIndices.length} 行存在问题（未正确识别彩种或存在解析错误），系统已自动为您定位到第 ${firstIdx + 1} 行。请修正后再试。`);
+                        return;
+                      }
+
+                      if (validRows.length === 0) {
+                        alert('没有可录入的有效注单');
+                        return;
+                      }
+
+                      const newConfirmedBets: ConfirmedBet[] = [];
+                      validRows.forEach(({ row, result }) => {
+                        const allItems = result.segments.flatMap((seg: any) => {
+                          const lType = seg.lotteryType || '';
+                          return (seg.parsed.items || []).map((item: any) => ({
+                            ...item,
+                            id: Math.random().toString(36).substr(2, 9),
+                            lotteryType: lType,
+                            timestamp: Date.now(),
+                            multiZodiacDeltas: [...(item.multiZodiacBets || [])],
+                            sixZodiacDeltas: [...(item.sixZodiacBets || [])],
+                            fiveZodiacDeltas: [...(item.fiveZodiacBets || [])],
+                            fourZodiacDeltas: [...(item.fourZodiacBets || [])],
+                            multiTailDeltas: [...(item.multiTailBets || [])],
+                            notInDeltas: [...(item.notInBets || [])],
+                            combinationWinDeltas: [...(item.combinationWinBets || [])],
+                            zhengmaPositionBets: [...(item.zhengmaPositionBets || [])]
+                          }));
+                        });
+
+                        if (allItems.length > 0) {
+                          const uniqueLotteryTypes = Array.from(new Set(allItems.map((i: any) => i.lotteryType))).filter(Boolean);
+                          newConfirmedBets.push({
+                            id: Math.random().toString(36).substr(2, 9),
+                            content: allItems.map((i: any) => `【${i.lotteryType}】${i.text}`).join('\n'),
+                            total: allItems.reduce((s: number, i: any) => s + i.total, 0),
+                            timestamp: Date.now(),
+                            lotteryType: (uniqueLotteryTypes as string[]).join(' '),
+                            basketId: selectedBasketId,
+                            items: allItems
+                          });
+                        }
+                      });
+
+                      const executeImport = async () => {
+                        if (user && user.role !== 'admin') {
+                          try {
+                            await deductPoints('import');
+                          } catch (err: any) {
+                            alert(err.message || '扣减积分失败，导入已拦截。');
+                            return;
+                          }
+                        }
+                        setConfirmedBets(prev => [...prev, ...newConfirmedBets]);
+                        alert(`已成功下单 ${newConfirmedBets.length} 笔注单`);
+                      };
+                      executeImport();
+                    }}
+                    className={`px-8 py-2.5 rounded-xl transition-all font-black text-xs shadow-lg flex items-center gap-2 ${wechatRows.length === 0 ? 'bg-stone-200 text-stone-400 cursor-not-allowed' : 'bg-emerald-600 text-white hover:bg-emerald-700 hover:-translate-y-0.5 active:translate-y-0'}`}
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    一键确认下单 ({wechatRows.filter(row => {
+                      const result = cachedParseMultiLotteryInput(row.content, textReplacements);
+                      const hasErrors = result.segments.some((s: any) => s.parsed.errors.length > 0) || (row.content.trim().length > 0 && result.segments.length === 0);
+                      const hasBets = result.segments.some((s: any) => s.parsed.items.length > 0);
+                      const hasLottery = result.segments.some((s: any) => !!s.lotteryType);
+                      return hasBets && !hasErrors && hasLottery;
+                    }).length})
+                  </button>
+                </div>
+              </div>
+            </header>
+
+            <main id="wechat-scroller" onScroll={handleScrollSave('wechat-scroller')} className="flex-grow flex flex-col gap-3 overflow-y-auto pr-2">
+              {wechatRows.length === 0 ? (
+                <div className="flex-grow flex flex-col items-center justify-center gap-4 text-stone-300">
+                  <div className="w-20 h-20 rounded-full bg-stone-100 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                  </div>
+                  <p className="text-sm font-bold uppercase tracking-widest">点击「粘贴微信消息」按钮开始导入</p>
+                  <p className="text-xs text-stone-300">系统将自动识别每条消息边界并独立切割</p>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-4 p-2">
+                  {wechatRows.map((row, idx) => (
+                    <div key={row.id} id={`wechat-row-${idx}`} className="flex flex-col gap-1">
+                      {/* 发件人 + 时间标签 */}
+                      {(row.sender || row.datetime) && (
+                        <div className="flex items-center gap-2 px-1">
+                          {row.sender && (
+                            <span className="text-[10px] font-black text-stone-500 bg-stone-100 px-2 py-0.5 rounded-md border border-stone-200">
+                              {row.sender}
+                            </span>
+                          )}
+                          {row.datetime && (
+                            <span className="text-[10px] text-stone-400 font-mono">
+                              {row.datetime}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      <BatchImportRow
+                        row={row}
+                        idx={idx}
+                        defaultLottery={''}
+                        drawNumbers={drawNumbers}
+                        specialMultipliers={specialMultipliers}
+                        textReplacements={textReplacements}
+                        renderHighlight={renderHighlightedInput}
+                        renderBetText={renderHighlightedText}
+                        onUpdate={handleWechatRowUpdate}
+                        onInsert={handleWechatRowInsert}
+                        onDelete={handleWechatRowDelete}
                       />
                     </div>
                   ))}
