@@ -334,9 +334,11 @@ interface BatchImportRowProps {
   drawNumbers: Record<string, (number | '')[]>;
   specialMultipliers: Record<string, number>;
   textReplacements: TextReplacement[];
+  // 🔴 新增：未识别彩种是否默认使用新澳
+  useDefaultLotteryType?: boolean;
 }
 
-const BatchImportRow: React.FC<BatchImportRowProps> = React.memo(({ row, idx, onUpdate, onInsert, onDelete, renderHighlight, renderBetText, defaultLottery, drawNumbers, specialMultipliers, textReplacements }) => {
+const BatchImportRow: React.FC<BatchImportRowProps> = React.memo(({ row, idx, onUpdate, onInsert, onDelete, renderHighlight, renderBetText, defaultLottery, drawNumbers, specialMultipliers, textReplacements, useDefaultLotteryType }) => {
   // 本地状态用于立即显示用户输入（无延迟）
   const [localContent, setLocalContent] = useState(row.content);
 
@@ -391,7 +393,8 @@ const BatchImportRow: React.FC<BatchImportRowProps> = React.memo(({ row, idx, on
   let signalColor = "bg-stone-200";
   if (hasErrors || (!hasBets && row.content.trim().length > 0)) {
     signalColor = "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.6)]";
-  } else if (!hasLottery && hasBets) {
+  } else if (!hasLottery && hasBets && !useDefaultLotteryType) {
+    // 未识别彩种且开关关闭 → 琥珀色警告
     signalColor = "bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.6)]";
   } else if (hasBets) {
     signalColor = "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]";
@@ -417,7 +420,8 @@ const BatchImportRow: React.FC<BatchImportRowProps> = React.memo(({ row, idx, on
   const winningBreakdowns = useMemo(() => {
     const breakdowns: { lType: string; items: { type: string; amount: number; multiplier: number; win: number }[] }[] = [];
     result.segments.forEach(seg => {
-      const lType = seg.lotteryType || defaultLottery;
+      // 🔴 修复：开关开启时用'新澳'作为 fallback，确保中奖判定能正确执行
+      const lType = seg.lotteryType || (useDefaultLotteryType ? '新澳' : defaultLottery);
       const draws = drawNumbers[lType];
       if (draws && draws.length === 7 && draws.every(n => n !== '')) {
         const segBreakdown: { type: string; amount: number; multiplier: number; win: number }[] = [];
@@ -450,7 +454,7 @@ const BatchImportRow: React.FC<BatchImportRowProps> = React.memo(({ row, idx, on
       }
     });
     return breakdowns;
-  }, [result, drawNumbers, defaultLottery, specialMultipliers]);
+  }, [result, drawNumbers, defaultLottery, specialMultipliers, useDefaultLotteryType]);
 
   const totalWinAmount = useMemo(() => {
     return winningBreakdowns.reduce((acc, br) => 
@@ -550,13 +554,18 @@ const BatchImportRow: React.FC<BatchImportRowProps> = React.memo(({ row, idx, on
       {/* 3. Parsing Results Grouped by Lottery Type */}
       <div className="flex-grow flex flex-col gap-3 min-w-[300px]">
         {result.segments.length > 0 ? (
-          result.segments.map((seg, sIdx) => (
+          result.segments.map((seg, sIdx) => {
+            // 🔴 新增：处理未识别彩种的默认值逻辑
+            const displayLotteryType = seg.lotteryType || (useDefaultLotteryType ? '新澳' : '');
+            const isDefaultLottery = !seg.lotteryType && useDefaultLotteryType;
+
+            return (
             <div key={sIdx} className="flex gap-4 items-start pb-2 border-b border-stone-50 last:border-0 last:pb-0">
               {/* Lottery Badge Linked To These Bets */}
               <div className="shrink-0 pt-1">
-                {seg.lotteryType ? (
-                  <div className="px-2.5 py-1 bg-emerald-500 text-white rounded-lg shadow-sm flex items-center justify-center min-w-[55px]">
-                    <span className="text-[11px] font-black">{seg.lotteryType}</span>
+                {displayLotteryType ? (
+                  <div className={`px-2.5 py-1 ${isDefaultLottery ? 'bg-orange-100 border border-orange-300' : 'bg-emerald-500'} ${isDefaultLottery ? 'text-orange-700' : 'text-white'} rounded-lg shadow-sm flex items-center justify-center min-w-[55px]`}>
+                    <span className="text-[11px] font-black">{displayLotteryType}</span>
                   </div>
                 ) : (
                   <div className="px-2.5 py-1 bg-rose-50 text-rose-500 rounded-lg border border-rose-100 items-center justify-center min-w-[55px]">
@@ -564,16 +573,16 @@ const BatchImportRow: React.FC<BatchImportRowProps> = React.memo(({ row, idx, on
                   </div>
                 )}
               </div>
-              
+
               {/* Bets for this segment */}
               <div className="flex-grow flex flex-wrap gap-2">
                 {seg.parsed.items.length > 0 ? (
                   seg.parsed.items.map((item, iIdx) => (
-                    <BatchBetItemPreview 
-                      key={iIdx} 
-                      item={item} 
-                      renderBetText={renderBetText} 
-                      lotteryType={seg.lotteryType || defaultLottery} 
+                    <BatchBetItemPreview
+                      key={iIdx}
+                      item={item}
+                      renderBetText={renderBetText}
+                      lotteryType={displayLotteryType || defaultLottery}
                     />
                   ))
                 ) : (
@@ -581,7 +590,8 @@ const BatchImportRow: React.FC<BatchImportRowProps> = React.memo(({ row, idx, on
                 )}
               </div>
             </div>
-          ))
+            );
+          })
         ) : (
           row.content.trim().length > 0 ? (
             <div className="px-3 py-2 rounded-xl bg-rose-50 border border-rose-100 text-[12px] font-bold text-rose-500 italic flex items-center gap-2">
@@ -704,7 +714,7 @@ function parseWeChatClipboard(text: string): WechatImportEntry[] {
 
 // 注单内容分割正则（只编译一次）
 // 🔴 正码定位下注：正[一二三四五六] 作为整体匹配前缀，后续文本按原逻辑解析
-const BET_CONTENT_SPLIT_REGEX = /(三中三二中二|二中二三中三|三中三|二中二|三中二|特碰|特肖|平码|独平|平?\d+尾|\d+头|正[一二三四五六](?:特|特码)?|正[一二三四五六]|\d{1,2}|[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑]|红单|红双|蓝单|蓝双|绿单|绿双|单|双|大|小|红|绿|蓝|家|野|男|女|天|地|吉|凶|美|丑|合单|合双|[五六七八九十]{1,2}不中|\d{1,2}不中|拖|红波|蓝波|绿波|大数|小数|单数|双数|金肖|木肖|水肖|火肖|土肖|红肖|蓝肖|绿肖|前肖|后肖|金|木|水|火|土|不要|其他各|其他)/;
+const BET_CONTENT_SPLIT_REGEX = /(三中三二中二|二中二三中三|三中三|二中二|三中二|特碰|特肖|平码|独平|(?:平特|平)?\d+(?:[.,，]\d+)*[.,，]?(?:[二三四五2345两]?连尾|[二三四五两]尾)|(?:平特|平)?\d+(?:[.,，]\d+)*[.,，]?尾|\d+头|正[一二三四五六](?:特|特码)?|正[一二三四五六]|\d{1,2}|家肖|野肖|男肖|女肖|天肖|地肖|吉肖|凶肖|美肖|丑肖|[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑]|红单|红双|蓝单|蓝双|绿单|绿双|单|双|大|小|红|绿|蓝|家|野|男|女|天|地|吉|凶|美|丑|合单|合双|[五六七八九十]{1,2}不中|\d{1,2}不中|拖|红波|蓝波|绿波|大数|小数|单数|双数|金肖|木肖|水肖|火肖|土肖|红肖|蓝肖|绿肖|前肖|后肖|金|木|水|火|土|不要|其他各|其他)/;
 
 // 占位符还原映射（模块级，只创建一次）
 const PLACEHOLDER_RESTORE_MAP: Record<string, string> = {
@@ -741,7 +751,19 @@ const HEAD_RANGE_CACHE: Record<number, number[]> = (() => {
   return cache;
 })();
 
-// 占位符还原函数（带 early-exit：无占位符时零开销）
+// 复合生肖词 → 生肖列表映射（用于高亮）
+const COMPOUND_ZODIAC_MAP: Record<string, string[]> = {
+  '家肖': domesticZodiacs,
+  '野肖': wildZodiacs,
+  '男肖': maleZodiacs,
+  '女肖': femaleZodiacs,
+  '天肖': heavenZodiacs,
+  '地肖': earthZodiacs,
+  '吉肖': luckyZodiacs,
+  '凶肖': unluckyZodiacs,
+  '美肖': luckyZodiacs,
+  '丑肖': unluckyZodiacs,
+};
 function restorePlaceholders(text: string): string {
   if (!PLACEHOLDER_CHARS.split('').some(c => text.includes(c))) return text;
   let result = text;
@@ -1133,13 +1155,29 @@ export default function App() {
         })
         .then(data => {
           if (data.presets) {
-            setBasketPresets(data.presets);
-            saveToStorage(STORAGE_KEYS.BASKET_PRESETS, data.presets);
+            // 🔴 修复：合并服务器数据与本地数据，空对象 {} 不覆盖本地已有的 specialMultipliers
+            const localPresets = loadFromStorage<Record<string, any>>(STORAGE_KEYS.BASKET_PRESETS, {});
+            const mergedPresets: Record<string, any> = { ...localPresets };
+            Object.keys(data.presets).forEach(id => {
+              const serverMultipliers = data.presets[id]?.specialMultipliers;
+              const localMultipliers = localPresets[id]?.specialMultipliers;
+              // 服务器端 specialMultipliers 为空对象或缺失时，保留本地的值，再 fallback 到默认值
+              const hasServerMultipliers = serverMultipliers && Object.keys(serverMultipliers).length > 0;
+              mergedPresets[id] = {
+                ...localPresets[id],
+                ...data.presets[id],
+                specialMultipliers: hasServerMultipliers ? serverMultipliers : (localMultipliers || defaultMultipliers)
+              };
+            });
+            setBasketPresets(mergedPresets);
+            saveToStorage(STORAGE_KEYS.BASKET_PRESETS, mergedPresets);
             // Apply preset of selected basket if present
-            const currentPreset = data.presets[selectedBasketId];
+            const currentPreset = mergedPresets[selectedBasketId];
             if (currentPreset) {
-              if (currentPreset.specialMultipliers) {
-                setSpecialMultipliers(currentPreset.specialMultipliers);
+              const sm = currentPreset.specialMultipliers;
+              // 🔴 修复：空对象 {} 是 truthy，需显式检查 key 数量
+              if (sm && Object.keys(sm).length > 0) {
+                setSpecialMultipliers(sm);
               }
               if (currentPreset.commissionRate !== undefined) {
                 setCommissionRate(currentPreset.commissionRate);
@@ -1265,6 +1303,8 @@ export default function App() {
 
   // WeChat Import state
   const [wechatRows, setWechatRows] = useState<WechatImportEntry[]>([]);
+  // 🔴 新增：未识别彩种默认使用新澳的开关
+  const [useDefaultLotteryType, setUseDefaultLotteryType] = useState(false);
   const handleWechatRowUpdate = useCallback((rowId: string, content: string) => {
     setWechatRows((prev) => prev.map((r) => r.id === rowId ? { ...r, content } : r));
   }, []);
@@ -1344,10 +1384,28 @@ export default function App() {
     return map;
   }, [confirmedBets]);
 
-  // DERIVED: Cumulative amounts from pending and today's confirmed bets
+  // 🔴 微信导入预览数据（供下单页各区域实时展示）— 必须在 cumulativeAmounts 等 useMemo 之前定义
+  const wechatPreviewItems = useMemo(() => {
+    if (wechatRows.length === 0) return [];
+    const wechatDefaultType = useDefaultLotteryType ? '新澳' : '';
+    return wechatRows.flatMap(row => {
+      const result = cachedParseMultiLotteryInput(row.content, textReplacements);
+      return result.segments.flatMap(seg => {
+        const lType = seg.lotteryType || wechatDefaultType;
+        if (!lType) return [];
+        return (seg.parsed.items || []).map(item => ({
+          ...item,
+          lotteryType: lType,
+          text: item.text.startsWith('【') ? item.text : `【${lType}】${item.text}`,
+        }));
+      });
+    });
+  }, [wechatRows, useDefaultLotteryType, textReplacements]);
+
+  // DERIVED: Cumulative amounts from pending, today's confirmed bets, and wechat preview
   const cumulativeAmounts = useMemo(() => {
     const totals: Record<number, number> = {};
-    const allTodayItems = [...pendingBets, ...todayBets.flatMap(b => b.items || [])];
+    const allTodayItems = [...pendingBets, ...todayBets.flatMap(b => b.items || []), ...wechatPreviewItems];
     allTodayItems.forEach(item => {
       (Object.entries(item.numberDeltas) as [string, number][]).forEach(([num, amt]) => {
         const n = Number(num);
@@ -1355,11 +1413,11 @@ export default function App() {
       });
     });
     return totals;
-  }, [pendingBets, todayBets]);
+  }, [pendingBets, todayBets, wechatPreviewItems]);
 
   const flatNumberCumulativeAmounts = useMemo(() => {
     const totals: Record<number, number> = {};
-    const allTodayItems = [...pendingBets, ...todayBets.flatMap(b => b.items || [])];
+    const allTodayItems = [...pendingBets, ...todayBets.flatMap(b => b.items || []), ...wechatPreviewItems];
     allTodayItems.forEach(item => {
       (Object.entries(item.flatNumberDeltas || {}) as [string, number][]).forEach(([num, amt]) => {
         const n = Number(num);
@@ -1367,33 +1425,33 @@ export default function App() {
       });
     });
     return totals;
-  }, [pendingBets, todayBets]);
+  }, [pendingBets, todayBets, wechatPreviewItems]);
 
   const zodiacCumulativeAmounts = useMemo(() => {
     const totals: Record<string, number> = {};
-    const allTodayItems = [...pendingBets, ...todayBets.flatMap(b => b.items || [])];
+    const allTodayItems = [...pendingBets, ...todayBets.flatMap(b => b.items || []), ...wechatPreviewItems];
     allTodayItems.forEach(item => {
       (Object.entries(item.zodiacDeltas) as [string, number][]).forEach(([z, amt]) => {
         totals[z] = (totals[z] || 0) + amt;
       });
     });
     return totals;
-  }, [pendingBets, todayBets]);
+  }, [pendingBets, todayBets, wechatPreviewItems]);
 
   const teXiaoCumulativeAmounts = useMemo(() => {
     const totals: Record<string, number> = {};
-    const allTodayItems = [...pendingBets, ...todayBets.flatMap(b => b.items || [])];
+    const allTodayItems = [...pendingBets, ...todayBets.flatMap(b => b.items || []), ...wechatPreviewItems];
     allTodayItems.forEach(item => {
       (Object.entries(item.teXiaoDeltas || {}) as [string, number][]).forEach(([z, amt]) => {
         totals[z] = (totals[z] || 0) + amt;
       });
     });
     return totals;
-  }, [pendingBets, todayBets]);
+  }, [pendingBets, todayBets, wechatPreviewItems]);
 
   const tailCumulativeAmounts = useMemo(() => {
     const totals: Record<number, number> = {};
-    const allTodayItems = [...pendingBets, ...todayBets.flatMap(b => b.items || [])];
+    const allTodayItems = [...pendingBets, ...todayBets.flatMap(b => b.items || []), ...wechatPreviewItems];
     allTodayItems.forEach(item => {
       (Object.entries(item.tailDeltas || {}) as [string, number][]).forEach(([tail, amt]) => {
         const t = Number(tail);
@@ -1401,7 +1459,7 @@ export default function App() {
       });
     });
     return totals;
-  }, [pendingBets, todayBets]);
+  }, [pendingBets, todayBets, wechatPreviewItems]);
 
   const zodiacBetTotal = useMemo(() =>
     (Object.values(zodiacCumulativeAmounts) as number[]).reduce((s, v) => s + v, 0)
@@ -1412,11 +1470,11 @@ export default function App() {
   , [tailCumulativeAmounts]);
 
   const multiZodiacBetTotal = useMemo(() => {
-    const allTodayItems = [...pendingBets, ...todayBets.flatMap(b => b.items || [])];
+    const allTodayItems = [...pendingBets, ...todayBets.flatMap(b => b.items || []), ...wechatPreviewItems];
     return allTodayItems.reduce((sum, item) =>
       sum + (item.multiZodiacDeltas || []).reduce((s, b) => s + b.amount, 0)
     , 0);
-  }, [pendingBets, todayBets]);
+  }, [pendingBets, todayBets, wechatPreviewItems]);
 
   const currentPendingTotal = useMemo(() => pendingBets.reduce((sum, item) => sum + item.total, 0), [pendingBets]);
 
@@ -1613,6 +1671,63 @@ export default function App() {
     return { totalBet, totalWin };
   }, [batchRows, batchDefaultLotteryType, drawNumbers, specialMultipliers, textReplacements]);
 
+  // 🔴 新增：微信导入页测算总中奖
+  const wechatTotals = useMemo(() => {
+    const wechatDefaultType = useDefaultLotteryType ? '新澳' : '';
+    const stamp = wechatDefaultType + '|' + JSON.stringify(drawNumbers) + '|' + JSON.stringify(specialMultipliers) + '|' + textReplacements.length;
+    let totalBet = 0;
+    let totalWin = 0;
+
+    wechatRows.forEach(row => {
+      const cached = getCachedRowTotals(stamp, row.content);
+      if (cached) {
+        totalBet += cached.bet;
+        totalWin += cached.win;
+        return;
+      }
+
+      let rowBet = 0;
+      let rowWin = 0;
+      const result = cachedParseMultiLotteryInput(row.content, textReplacements);
+      result.segments.forEach(seg => {
+        rowBet += seg.parsed.items.reduce((sum, item) => sum + item.total, 0);
+        const lType = seg.lotteryType || wechatDefaultType;
+        const draws = drawNumbers[lType];
+        if (draws && draws.length === 7 && draws.every((n: number | '') => n !== '')) {
+          seg.parsed.items.forEach(item => {
+            const win = calculateWinAmount(
+              item.numberDeltas || {},
+              item.flatNumberDeltas || {},
+              item.zodiacDeltas || {},
+              item.teXiaoDeltas || {},
+              item.tailDeltas || {},
+              item.multiZodiacBets || [],
+              item.sixZodiacBets || [],
+              item.fiveZodiacBets || [],
+              item.fourZodiacBets || [],
+              item.multiTailBets || [],
+              item.notInBets || [],
+              item.combinationWinBets || [],
+              item.specialAttributeDeltas || {},
+              draws,
+              lType,
+              specialMultipliers,
+              item.zhengmaPositionBets || [],
+              item.position
+            );
+            rowWin += win || 0;
+          });
+        }
+      });
+      setCachedRowTotals(stamp, row.content, { bet: rowBet, win: rowWin });
+      totalBet += rowBet;
+      totalWin += rowWin;
+    });
+
+    return { totalBet, totalWin };
+  }, [wechatRows, useDefaultLotteryType, drawNumbers, specialMultipliers, textReplacements]);
+
+  // 🔴 新增：微信导入预览数据（供下单页实时展示）
   const todayTotalWin = useMemo(() => {
     return todayBets.reduce((sum, order) => {
       // If manualWinAmount is set, use it
@@ -1787,13 +1902,18 @@ export default function App() {
   useEffect(() => {
     const preset = basketPresets[selectedBasketId];
     if (preset) {
-      if (preset.specialMultipliers) {
+      // 🔴 修复：空对象 {} 是 truthy，需显式检查 key 数量，避免空对象覆盖掉正常状态
+      if (preset.specialMultipliers && Object.keys(preset.specialMultipliers).length > 0) {
         setSpecialMultipliers(preset.specialMultipliers);
+      } else {
+        // specialMultipliers 为空/缺失，用默认值填充并写回（同时修复服务器端脏数据）
+        handleUpdateSpecialMultipliers(defaultMultipliers);
       }
       if (preset.commissionRate !== undefined) {
         setCommissionRate(preset.commissionRate);
       }
     } else {
+      // preset 完全不存在（篮子从未配置过）才重置为默认值
       setSpecialMultipliers(defaultMultipliers);
       setCommissionRate(4);
     }
@@ -3031,23 +3151,26 @@ export default function App() {
             return <span key={partIdx} className="text-blue-600 font-black underline decoration-2 underline-offset-4 bg-blue-50 px-0.5 rounded">{part}</span>;
           }
         } else if (part.endsWith('尾')) {
-          const tailMatch = part.match(/(\d+)尾/);
+          const tailMatch = part.match(/^((?:平特|平)?)(\d+(?:[.,，]\d+)*[.,，]?)((?:[二三四五2345两]?连尾|[二三四五两]尾|尾))$/);
           if (tailMatch) {
-            const tailDigits = tailMatch[1].split('');
-            const isFlat = part.startsWith('平');
+            const flatPrefix = tailMatch[1];   // 「平」「平特」或空串
+            const tailDigits = tailMatch[2].replace(/[.,，]/g, '').split('');
+            const tailLabel = tailMatch[3];    // 「四连尾」「尾」等
+            // 平尾（有平/平特前缀）或连尾（含「连」）需要双色高亮（涉及正码）；普通尾/尾各号只看特码
+            const isDualColor = flatPrefix.length > 0 || tailLabel.includes('连');
 
             return (
               <span key={partIdx} className="inline-flex items-center">
-                {isFlat && <span>平</span>}
+                {flatPrefix && <span>{flatPrefix}</span>}
                 {tailDigits.map((digit, dIdx) => {
                   const d = parseInt(digit);
                   const isSpecialWin = d === specialTail;
-                  const isNormalWin = winningTails.includes(d) && d !== specialTail;
+                  const isNormalWin = isDualColor && winningTails.includes(d) && d !== specialTail;
 
                   let colorClass = "";
                   if (isSpecialWin) {
                     colorClass = "text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded";
-                  } else if (isNormalWin || (isCombinationContext || isFlat) && winningTails.includes(d)) {
+                  } else if (isNormalWin) {
                     colorClass = "text-blue-600 font-black underline decoration-2 underline-offset-4 bg-blue-50 px-0.5 rounded";
                   }
 
@@ -3057,7 +3180,10 @@ export default function App() {
                     </span>
                   );
                 })}
-                <span className={tailDigits.some(d => parseInt(d) === specialTail) ? "text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded" : tailDigits.some(d => winningTails.includes(parseInt(d))) ? "text-blue-600 font-black underline decoration-2 underline-offset-4 bg-blue-50 px-0.5 rounded" : ""}>
+                {/* 中间修饰词（如「四连」），普通文本 */}
+                {tailLabel.length > 1 && <span className="text-stone-500">{tailLabel.slice(0, -1)}</span>}
+                {/* 「尾」字跟随高亮 */}
+                <span className={tailDigits.some(d => parseInt(d) === specialTail) ? "text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded" : isDualColor && tailDigits.some(d => winningTails.includes(parseInt(d))) ? "text-blue-600 font-black underline decoration-2 underline-offset-4 bg-blue-50 px-0.5 rounded" : ""}>
                   尾
                 </span>
               </span>
@@ -3078,12 +3204,16 @@ export default function App() {
         } else if (FIVE_ELEMENT_CHARS.has(part)) {
           const numbersInElement = fiveElements[part];
           const hasSpecial = specialNum !== '' && numbersInElement.includes(specialNum as number);
-          const hasNormal = numbersInElement.some(n => normalNumsList.includes(n));
 
           if (hasSpecial) {
             return <span key={partIdx} className="text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded">{part}</span>;
-          } else if (hasNormal) {
-            return <span key={partIdx} className="text-blue-600 font-black underline decoration-2 underline-offset-4 bg-blue-50 px-0.5 rounded">{part}</span>;
+          }
+        } else if (COMPOUND_ZODIAC_MAP[part]) {
+          // 家肖/男肖/女肖/天肖/地肖/吉肖/凶肖等复合生肖词，仅红色（特码下注）
+          const zodiacs = COMPOUND_ZODIAC_MAP[part];
+          const hasSpecial = zodiacs.includes(winningZodiacSpecial);
+          if (hasSpecial) {
+            return <span key={partIdx} className="text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded">{part}</span>;
           }
         } else if (part.endsWith('肖') && part.length === 2) {
           // 处理生肖属性：金肖、木肖、水肖、火肖、土肖、红肖、蓝肖、绿肖、前肖、后肖
@@ -3100,22 +3230,22 @@ export default function App() {
             }
           }
         } else if (/^\d+头$/.test(part)) {
-          // 头路下注高亮：用模块级 HEAD_RANGE_CACHE 展开号码范围，检查特码或正码
-          const headDigits = part.replace('头', '');
-          let hasSpecial = false;
-          let hasNormal = false;
-          for (const dChar of headDigits) {
-            const range = HEAD_RANGE_CACHE[parseInt(dChar)];
-            if (!range) continue;
-            if (!hasSpecial && specialNum !== '' && range.includes(specialNum as number)) hasSpecial = true;
-            if (!hasNormal && range.some(n => normalNumsList.includes(n))) hasNormal = true;
-            if (hasSpecial && hasNormal) break;
-          }
-          if (hasSpecial) {
-            return <span key={partIdx} className="text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded">{part}</span>;
-          } else if (hasNormal) {
-            return <span key={partIdx} className="text-blue-600 font-black underline decoration-2 underline-offset-4 bg-blue-50 px-0.5 rounded">{part}</span>;
-          }
+          // 头路下注高亮：逐位渲染数字，只看特码（红色）
+          const headDigitChars = part.slice(0, -1).split('');
+          const anySpecial = headDigitChars.some(d => {
+            const range = HEAD_RANGE_CACHE[parseInt(d)];
+            return range != null && specialNum !== '' && range.includes(specialNum as number);
+          });
+          return (
+            <span key={partIdx} className="inline-flex items-center">
+              {headDigitChars.map((d, i) => {
+                const range = HEAD_RANGE_CACHE[parseInt(d)];
+                const isSpecial = range != null && specialNum !== '' && range.includes(specialNum as number);
+                return <span key={i} className={isSpecial ? "text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded" : ""}>{d}</span>;
+              })}
+              <span className={anySpecial ? "text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded" : ""}>头</span>
+            </span>
+          );
         }
       }
       return <span key={partIdx}>{part}</span>;
@@ -3368,11 +3498,13 @@ export default function App() {
                           setEditingMultiplierValue((specialMultipliers[type] || (['新澳', '老澳', '香港', '老cc'].includes(type) ? 47 : 46)).toString());
                         }}
                         className={`text-[8px] font-black tracking-tighter px-1 rounded transition-colors mt-0.5 cursor-pointer select-none ${
-                          specialMultipliers[type] === 47 ? 'text-amber-600' : 'text-stone-400'
+                          // 🔴 修复：使用 displayVal 判断颜色，避免 undefined 导致样式错误
+                          (specialMultipliers[type] ?? (['新澳', '老澳', '香港', '老cc'].includes(type) ? 47 : 46)) === 47 ? 'text-amber-600' : 'text-stone-400'
                         } hover:bg-stone-200`}
                         title="单击切换46/47，双击编辑"
                       >
-                        {specialMultipliers[type]}
+                        {/* 🔴 修复：specialMultipliers[type] 为 undefined 时使用默认值，不渲染空白 */}
+                        {specialMultipliers[type] ?? (['新澳', '老澳', '香港', '老cc'].includes(type) ? 47 : 46)}
                       </div>
                     )}
                   </div>
@@ -4154,10 +4286,10 @@ export default function App() {
                             </div>
                           ) : (
                             pendingBets.map((item) => (
-                              <CollapsibleBetItem 
-                                key={item.id} 
-                                item={item} 
-                                onDelete={deletePendingBet} 
+                              <CollapsibleBetItem
+                                key={item.id}
+                                item={item}
+                                onDelete={deletePendingBet}
                                 renderHighlightedText={renderHighlightedText}
                               />
                             ))
@@ -4926,16 +5058,32 @@ export default function App() {
                   <div className="flex items-center gap-4 px-4 py-2 bg-stone-50 rounded-xl border border-stone-200">
                     <div className="flex flex-col">
                       <span className="text-[10px] font-black text-stone-400 tracking-widest uppercase">导入总注额</span>
-                      <span className="text-sm font-black text-stone-900 font-mono">¥{wechatRows.reduce((sum, row) => {
-                        const r = cachedParseMultiLotteryInput(row.content, textReplacements);
-                        return sum + r.segments.reduce((s, seg) => s + seg.parsed.items.reduce((si, item) => si + item.total, 0), 0);
-                      }, 0).toLocaleString()}</span>
+                      <span className="text-sm font-black text-stone-900 font-mono">¥{wechatTotals.totalBet.toLocaleString()}</span>
+                    </div>
+                    <div className="w-px h-6 bg-stone-200"></div>
+                    <div className="flex flex-col">
+                      <span className="text-[10px] font-black text-emerald-600 tracking-widest uppercase">测算总中奖</span>
+                      <span className={`text-sm font-black font-mono ${wechatTotals.totalWin > 0 ? 'text-rose-600' : 'text-stone-400'}`}>
+                        ¥{wechatTotals.totalWin.toLocaleString()}
+                      </span>
                     </div>
                   </div>
                 </div>
               </div>
 
               <div className="flex items-center gap-3">
+                {/* 🔴 新增：未识别彩种默认识别为新澳的滑动开关 */}
+                <button
+                  onClick={() => setUseDefaultLotteryType(v => !v)}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-xl border transition-all ${useDefaultLotteryType ? 'bg-orange-50 border-orange-300' : 'bg-stone-50 border-stone-200 hover:border-stone-300'}`}
+                >
+                  {/* Toggle track */}
+                  <div className={`relative w-8 h-4 rounded-full transition-colors duration-200 ${useDefaultLotteryType ? 'bg-orange-400' : 'bg-stone-300'}`}>
+                    <div className={`absolute top-0.5 w-3 h-3 bg-white rounded-full shadow-sm transition-transform duration-200 ${useDefaultLotteryType ? 'translate-x-4' : 'translate-x-0.5'}`} />
+                  </div>
+                  <span className={`text-xs font-black ${useDefaultLotteryType ? 'text-orange-700' : 'text-stone-500'}`}>未识别默认新澳</span>
+                </button>
+
                 <button
                   onClick={async () => {
                     try {
@@ -4995,8 +5143,10 @@ export default function App() {
                         const hasErrors = result.segments.some((s: any) => s.parsed.errors.length > 0) || (row.content.trim().length > 0 && result.segments.length === 0);
                         const hasBets = result.segments.some((s: any) => s.parsed.items.length > 0);
                         const hasLottery = result.segments.some((s: any) => !!s.lotteryType);
+                        // 🔴 开关开启时，未识别彩种的行也算有效（将使用默认新澳）
+                        const isLotteryValid = hasLottery || useDefaultLotteryType;
 
-                        if (hasBets && !hasErrors && hasLottery) {
+                        if (hasBets && !hasErrors && isLotteryValid) {
                           validRows.push({ row, result });
                         } else {
                           invalidIndices.push(idx);
@@ -5023,7 +5173,8 @@ export default function App() {
                       const newConfirmedBets: ConfirmedBet[] = [];
                       validRows.forEach(({ row, result }) => {
                         const allItems = result.segments.flatMap((seg: any) => {
-                          const lType = seg.lotteryType || '';
+                          // 🔴 开关开启时，无彩种的 segment 使用默认新澳
+                          const lType = seg.lotteryType || (useDefaultLotteryType ? '新澳' : '');
                           return (seg.parsed.items || []).map((item: any) => ({
                             ...item,
                             id: Math.random().toString(36).substr(2, 9),
@@ -5123,6 +5274,7 @@ export default function App() {
                         onUpdate={handleWechatRowUpdate}
                         onInsert={handleWechatRowInsert}
                         onDelete={handleWechatRowDelete}
+                        useDefaultLotteryType={useDefaultLotteryType}
                       />
                     </div>
                   ))}
