@@ -2676,8 +2676,8 @@ export default function App() {
       });
 
       function processBetContent(text: string, context: any, richText: any[]) {
-        // Updated regex to capture multi-digit tails like "246尾"
-        const parts = text.split(/(平?\d+尾|\d+头|\d{1,2}|[马蛇龙兔虎牛鼠猪狗鸡猴羊]|红单|红双|蓝单|蓝双|绿单|绿双|单|双|大|小|红|绿|蓝)/);
+        // 分割正则：在原有基础上增加 正[一二三四五六] 令牌，使位置指令能被单独分出来
+        const parts = text.split(/(正[一二三四五六](?:特|特码)?|平?\d+尾|\d+头|\d{1,2}|[马蛇龙兔虎牛鼠猪狗鸡猴羊]|红单|红双|蓝单|蓝双|绿单|绿双|单|双|大|小|红|绿|蓝)/);
         const drawNums = context.drawNumbers || [];
         const normalNums = drawNums.slice(0, 6);
         const specialNum = drawNums[6];
@@ -2686,15 +2686,33 @@ export default function App() {
         const winningTails = drawNums.map((n: any) => (n === '' ? -1 : (n as number) % 10)).filter((t: number) => t !== -1);
         const specialTail = specialNum !== '' ? (specialNum as number) % 10 : -1;
 
+        // 🔴 正码定位：遇到 正x token 后切换有效目标号码
+        const posCharToIdxExcel: Record<string, number> = { '一': 0, '二': 1, '三': 2, '四': 3, '五': 4, '六': 5 };
+        let effectiveSpecialNum: number | '' = specialNum;
+        let effectiveIsPositionBet = false;
+        let effectiveSpecialTail = specialTail;
+
         parts.forEach(part => {
           if (!part) return;
-          
+
+          // 正码定位前缀：切换目标号码并渲染为 amber
+          if (/^正([一二三四五六])(?:特|特码)?$/.test(part)) {
+            const posIdx = posCharToIdxExcel[part[1]];
+            if (posIdx !== undefined && context.drawNumbers.length >= 7) {
+              effectiveSpecialNum = context.drawNumbers[posIdx] as number;
+              effectiveSpecialTail = typeof effectiveSpecialNum === 'number' ? effectiveSpecialNum % 10 : -1;
+              effectiveIsPositionBet = true;
+            }
+            richText.push({ text: part, font: { color: { argb: 'FFF59E0B' }, bold: true } });
+            return;
+          }
+
           if (context.isLocked && context.drawNumbers.length >= 7) {
             if (/^\d{1,2}$/.test(part)) {
               const num = parseInt(part);
-              if (num === specialNum) {
+              if (num === effectiveSpecialNum) {
                 richText.push({ text: part, font: { color: { argb: 'FFFF0000' }, bold: true, underline: true } });
-              } else if (normalNums.includes(num)) {
+              } else if (!effectiveIsPositionBet && normalNums.includes(num)) {
                 richText.push({ text: part, font: { color: { argb: 'FF0000FF' }, bold: true, underline: true } });
               } else {
                 richText.push({ text: part });
@@ -2709,14 +2727,17 @@ export default function App() {
 
                 tailDigits.forEach(digit => {
                   const d = parseInt(digit);
-                  const isWinning = isFlat ? winningTails.includes(d) : d === specialTail;
+                  // 平尾用蓝（正码）；普通尾用有效目标尾数判断红
+                  const isWinning = isFlat ? (!effectiveIsPositionBet && winningTails.includes(d)) : d === effectiveSpecialTail;
                   richText.push({
                     text: digit,
                     font: isWinning ? { color: { argb: isFlat ? 'FF0000FF' : 'FFFF0000' }, bold: true, underline: true } : undefined
                   });
                 });
 
-                const isTailWinning = isFlat ? winningTails.some(d => tailDigits.includes(d.toString())) : tailDigits.includes(specialTail.toString());
+                const isTailWinning = isFlat
+                  ? (!effectiveIsPositionBet && winningTails.some(d => tailDigits.includes(d.toString())))
+                  : tailDigits.includes(effectiveSpecialTail.toString());
                 richText.push({
                   text: '尾',
                   font: isTailWinning ? { color: { argb: isFlat ? 'FF0000FF' : 'FFFF0000' }, bold: true, underline: true } : undefined
@@ -2725,7 +2746,7 @@ export default function App() {
                 richText.push({ text: part });
               }
             } else if (/^\d+头$/.test(part)) {
-              // 头路下注高亮（Excel）
+              // 头路下注高亮（Excel）：使用有效目标号码
               const headDigits = part.replace('头', '').split('');
               const headNums: number[] = [];
               headDigits.forEach((d: string) => {
@@ -2736,8 +2757,8 @@ export default function App() {
                   for (let i = digit * 10; i < (digit + 1) * 10 && i <= 49; i++) headNums.push(i);
                 }
               });
-              const hasSpecial = headNums.includes(specialNum as number);
-              const hasNormal = headNums.some((n: number) => normalNums.includes(n));
+              const hasSpecial = effectiveSpecialNum !== '' && headNums.includes(effectiveSpecialNum as number);
+              const hasNormal = !effectiveIsPositionBet && headNums.some((n: number) => normalNums.includes(n));
               if (hasSpecial) {
                 richText.push({ text: part, font: { color: { argb: 'FFFF0000' }, bold: true, underline: true } });
               } else if (hasNormal) {
@@ -2746,15 +2767,20 @@ export default function App() {
                 richText.push({ text: part });
               }
             } else if (zodiacs.includes(part)) {
-              if (part === winningZodiacSpecial) {
+              const effZodiac = getZodiacFromNumber(effectiveSpecialNum as number);
+              if (part === effZodiac) {
                 richText.push({ text: part, font: { color: { argb: 'FFFF0000' }, bold: true, underline: true } });
-              } else if (winningZodiacsNormal.includes(part)) {
+              } else if (!effectiveIsPositionBet && winningZodiacsNormal.includes(part)) {
                 richText.push({ text: part, font: { color: { argb: 'FF0000FF' }, bold: true, underline: true } });
               } else {
                 richText.push({ text: part });
               }
             } else if (['单', '双', '大', '小', '红', '绿', '蓝', '红单', '红双', '蓝单', '蓝双', '绿单', '绿双'].includes(part)) {
-              if (checkIsWinner(part, context)) {
+              // 构建临时有效 context（将 drawNumbers[6] 替换为有效目标号码）
+              const effDrawNums = [...(context.drawNumbers as (number | '')[])];
+              if (effectiveIsPositionBet && effectiveSpecialNum !== '') effDrawNums[6] = effectiveSpecialNum;
+              const effContext = { drawNumbers: effDrawNums, isLocked: context.isLocked };
+              if (checkIsWinner(part, effContext)) {
                 richText.push({ text: part, font: { color: { argb: 'FFFF0000' }, bold: true, underline: true } });
               } else {
                 richText.push({ text: part });
@@ -3113,6 +3139,13 @@ export default function App() {
     let isTeXiaoContext = false;
     let isCombinationContext = false;
 
+    // 🔴 正码定位高亮：遇到 正x token 后切换到对应位置号码
+    let effectiveSpecialNum: number | '' = specialNum;
+    let effectiveSpecialZodiac: string = winningZodiacSpecial;
+    let effectiveIsPositionBet = false; // true 时关闭蓝色（平码）高亮
+
+    const posCharToIdx: Record<string, number> = { '一': 0, '二': 1, '三': 2, '四': 3, '五': 4, '六': 5 };
+
     return parts.map((part, partIdx) => {
       if (!part) return null;
 
@@ -3139,15 +3172,22 @@ export default function App() {
       }
 
       if (/^正[一二三四五六](?:特|特码)?$/.test(part)) {
+        // 切换有效目标位置号码
+        const posIdx = posCharToIdx[part[1]];
+        if (posIdx !== undefined && isLocked && drawNums.length >= 7) {
+          effectiveSpecialNum = drawNums[posIdx] as number;
+          effectiveSpecialZodiac = getZodiacFromNumber(effectiveSpecialNum as number);
+          effectiveIsPositionBet = true;
+        }
         return <span key={partIdx} className="text-amber-600 font-bold">{part}</span>;
       }
 
       if (isLocked && drawNums.length >= 7) {
         if (/^\d{1,2}$/.test(part)) {
           const num = parseInt(part);
-          if (num === specialNum) {
+          if (num === effectiveSpecialNum) {
             return <span key={partIdx} className="text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded">{part}</span>;
-          } else if (normalNumsList.includes(num)) {
+          } else if (!effectiveIsPositionBet && normalNumsList.includes(num)) {
             return <span key={partIdx} className="text-blue-600 font-black underline decoration-2 underline-offset-4 bg-blue-50 px-0.5 rounded">{part}</span>;
           }
         } else if (part.endsWith('尾')) {
@@ -3158,14 +3198,16 @@ export default function App() {
             const tailLabel = tailMatch[3];    // 「四连尾」「尾」等
             // 平尾（有平/平特前缀）或连尾（含「连」）需要双色高亮（涉及正码）；普通尾/尾各号只看特码
             const isDualColor = flatPrefix.length > 0 || tailLabel.includes('连');
+            // 正码定位时，使用目标位置的尾数
+            const effTail = effectiveSpecialNum !== '' ? (effectiveSpecialNum as number) % 10 : specialTail;
 
             return (
               <span key={partIdx} className="inline-flex items-center">
                 {flatPrefix && <span>{flatPrefix}</span>}
                 {tailDigits.map((digit, dIdx) => {
                   const d = parseInt(digit);
-                  const isSpecialWin = d === specialTail;
-                  const isNormalWin = isDualColor && winningTails.includes(d) && d !== specialTail;
+                  const isSpecialWin = d === effTail;
+                  const isNormalWin = isDualColor && !effectiveIsPositionBet && winningTails.includes(d) && d !== effTail;
 
                   let colorClass = "";
                   if (isSpecialWin) {
@@ -3183,7 +3225,7 @@ export default function App() {
                 {/* 中间修饰词（如「四连」），普通文本 */}
                 {tailLabel.length > 1 && <span className="text-stone-500">{tailLabel.slice(0, -1)}</span>}
                 {/* 「尾」字跟随高亮 */}
-                <span className={tailDigits.some(d => parseInt(d) === specialTail) ? "text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded" : isDualColor && tailDigits.some(d => winningTails.includes(parseInt(d))) ? "text-blue-600 font-black underline decoration-2 underline-offset-4 bg-blue-50 px-0.5 rounded" : ""}>
+                <span className={tailDigits.some(d => parseInt(d) === effTail) ? "text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded" : isDualColor && !effectiveIsPositionBet && tailDigits.some(d => winningTails.includes(parseInt(d))) ? "text-blue-600 font-black underline decoration-2 underline-offset-4 bg-blue-50 px-0.5 rounded" : ""}>
                   尾
                 </span>
               </span>
@@ -3192,18 +3234,21 @@ export default function App() {
         } else if (part === '平码' || part === '独平') {
           return <span key={partIdx} className="text-blue-600 font-bold">{part}</span>;
         } else if (zodiacSet.has(part)) {
-          if (part === winningZodiacSpecial) {
+          if (part === effectiveSpecialZodiac) {
             return <span key={partIdx} className="text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded">{part}</span>;
-          } else if (!isTeXiaoContext && winningZodiacsNormal.includes(part)) {
+          } else if (!isTeXiaoContext && !effectiveIsPositionBet && winningZodiacsNormal.includes(part)) {
             return <span key={partIdx} className="text-blue-600 font-black underline decoration-2 underline-offset-4 bg-blue-50 px-0.5 rounded">{part}</span>;
           }
         } else if (SPECIAL_ATTR_TOKENS.has(part)) {
-          if (checkIsWinner(part, context)) {
+          const effectiveDrawNums = [...drawNums];
+          if (effectiveIsPositionBet && effectiveSpecialNum !== '') effectiveDrawNums[6] = effectiveSpecialNum;
+          const effectiveContext = { drawNumbers: effectiveDrawNums, isLocked };
+          if (checkIsWinner(part, effectiveContext)) {
             return <span key={partIdx} className="text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded">{part}</span>;
           }
         } else if (FIVE_ELEMENT_CHARS.has(part)) {
           const numbersInElement = fiveElements[part];
-          const hasSpecial = specialNum !== '' && numbersInElement.includes(specialNum as number);
+          const hasSpecial = effectiveSpecialNum !== '' && numbersInElement.includes(effectiveSpecialNum as number);
 
           if (hasSpecial) {
             return <span key={partIdx} className="text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded">{part}</span>;
@@ -3211,7 +3256,7 @@ export default function App() {
         } else if (COMPOUND_ZODIAC_MAP[part]) {
           // 家肖/男肖/女肖/天肖/地肖/吉肖/凶肖等复合生肖词，仅红色（特码下注）
           const zodiacs = COMPOUND_ZODIAC_MAP[part];
-          const hasSpecial = zodiacs.includes(winningZodiacSpecial);
+          const hasSpecial = zodiacs.includes(effectiveSpecialZodiac);
           if (hasSpecial) {
             return <span key={partIdx} className="text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded">{part}</span>;
           }
@@ -3220,8 +3265,8 @@ export default function App() {
           const attrZodiacs = ZODIAC_ATTR_LOOKUP[part[0]];
 
           if (attrZodiacs && attrZodiacs.length > 0) {
-            const hasSpecial = attrZodiacs.includes(winningZodiacSpecial);
-            const hasNormal = attrZodiacs.some(z => winningZodiacsNormal.includes(z));
+            const hasSpecial = attrZodiacs.includes(effectiveSpecialZodiac);
+            const hasNormal = !effectiveIsPositionBet && attrZodiacs.some(z => winningZodiacsNormal.includes(z));
 
             if (hasSpecial) {
               return <span key={partIdx} className="text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded">{part}</span>;
@@ -3230,17 +3275,17 @@ export default function App() {
             }
           }
         } else if (/^\d+头$/.test(part)) {
-          // 头路下注高亮：逐位渲染数字，只看特码（红色）
+          // 头路下注高亮：逐位渲染数字，只看有效目标号码（红色）
           const headDigitChars = part.slice(0, -1).split('');
           const anySpecial = headDigitChars.some(d => {
             const range = HEAD_RANGE_CACHE[parseInt(d)];
-            return range != null && specialNum !== '' && range.includes(specialNum as number);
+            return range != null && effectiveSpecialNum !== '' && range.includes(effectiveSpecialNum as number);
           });
           return (
             <span key={partIdx} className="inline-flex items-center">
               {headDigitChars.map((d, i) => {
                 const range = HEAD_RANGE_CACHE[parseInt(d)];
-                const isSpecial = range != null && specialNum !== '' && range.includes(specialNum as number);
+                const isSpecial = range != null && effectiveSpecialNum !== '' && range.includes(effectiveSpecialNum as number);
                 return <span key={i} className={isSpecial ? "text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded" : ""}>{d}</span>;
               })}
               <span className={anySpecial ? "text-red-600 font-black underline decoration-2 underline-offset-4 bg-red-50 px-0.5 rounded" : ""}>头</span>
@@ -3414,13 +3459,6 @@ export default function App() {
                 开奖页
               </button>
               <button
-                onClick={() => setCurrentPage('batch')}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${currentPage === 'batch' ? 'bg-stone-800 text-white shadow-md' : 'text-stone-500 hover:bg-stone-50'}`}
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                批量导入
-              </button>
-              <button
                 onClick={() => setCurrentPage('wechat')}
                 className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${currentPage === 'wechat' ? 'bg-stone-800 text-white shadow-md' : 'text-stone-500 hover:bg-stone-50'}`}
               >
@@ -3545,6 +3583,13 @@ export default function App() {
           </div>
         </div>
         <div className="flex items-center gap-4">
+          <button
+            onClick={() => setCurrentPage('batch')}
+            className={`p-1.5 rounded-lg transition-all border ${currentPage === 'batch' ? 'bg-stone-800 text-white border-stone-800 shadow-md' : 'bg-stone-100 text-stone-400 hover:text-stone-600 border-stone-200'}`}
+            title="批量导入"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </button>
           {user && (
             <>
               <button
@@ -5597,7 +5642,7 @@ export default function App() {
                             ) : (
                               order.manualWinType !== undefined ? order.manualWinType : (() => {
                                 const winDetailsMap = (order.items || []).reduce((acc, item) => {
-                                  const details = getWinningDetails(item.numberDeltas, item.flatNumberDeltas || {}, item.zodiacDeltas, item.teXiaoDeltas || {}, item.tailDeltas, item.multiZodiacDeltas, item.sixZodiacDeltas, item.fiveZodiacDeltas, item.fourZodiacDeltas, item.multiTailDeltas, item.notInDeltas, item.combinationWinDeltas || [], item.specialAttributeDeltas || {}, drawNumbers[item.lotteryType], item.zhengmaPositionBets || []);
+                                  const details = getWinningDetails(item.numberDeltas, item.flatNumberDeltas || {}, item.zodiacDeltas, item.teXiaoDeltas || {}, item.tailDeltas, item.multiZodiacDeltas, item.sixZodiacDeltas, item.fiveZodiacDeltas, item.fourZodiacDeltas, item.multiTailDeltas, item.notInDeltas, item.combinationWinDeltas || [], item.specialAttributeDeltas || {}, drawNumbers[item.lotteryType], item.zhengmaPositionBets || [], item.position);
                                   Object.entries(details).forEach(([type, amt]) => {
                                     acc[type] = (acc[type] || 0) + amt;
                                   });
@@ -5619,7 +5664,7 @@ export default function App() {
                             ) : (
                               order.manualWinAmount !== undefined ? (order.manualWinAmount > 0 ? `¥ ${order.manualWinAmount.toLocaleString()}` : '') : (() => {
                                 const totalWin = (order.items || []).reduce((sum, item) => {
-                                  const win = calculateWinAmount(item.numberDeltas, item.flatNumberDeltas || {}, item.zodiacDeltas, item.teXiaoDeltas || {}, item.tailDeltas, item.multiZodiacDeltas, item.sixZodiacDeltas, item.fiveZodiacDeltas, item.fourZodiacDeltas, item.multiTailDeltas, item.notInDeltas, item.combinationWinDeltas || [], item.specialAttributeDeltas || {}, drawNumbers[item.lotteryType], item.lotteryType, specialMultipliers, item.zhengmaPositionBets || []);
+                                  const win = calculateWinAmount(item.numberDeltas, item.flatNumberDeltas || {}, item.zodiacDeltas, item.teXiaoDeltas || {}, item.tailDeltas, item.multiZodiacDeltas, item.sixZodiacDeltas, item.fiveZodiacDeltas, item.fourZodiacDeltas, item.multiTailDeltas, item.notInDeltas, item.combinationWinDeltas || [], item.specialAttributeDeltas || {}, drawNumbers[item.lotteryType], item.lotteryType, specialMultipliers, item.zhengmaPositionBets || [], item.position);
                                   return sum + (win || 0);
                                 }, 0);
                                 return totalWin > 0 ? `¥ ${totalWin.toLocaleString()}` : '';
@@ -5724,7 +5769,7 @@ export default function App() {
                                         setEditingWinType(order.manualWinType);
                                       } else {
                                         const winDetailsMap = (order.items || []).reduce((acc, item) => {
-                                          const details = getWinningDetails(item.numberDeltas, item.flatNumberDeltas || {}, item.zodiacDeltas, item.teXiaoDeltas || {}, item.tailDeltas, item.multiZodiacDeltas, item.sixZodiacDeltas, item.fiveZodiacDeltas, item.fourZodiacDeltas, item.multiTailDeltas, item.notInDeltas, item.combinationWinDeltas || [], item.specialAttributeDeltas || {}, drawNumbers[item.lotteryType], item.zhengmaPositionBets || []);
+                                          const details = getWinningDetails(item.numberDeltas, item.flatNumberDeltas || {}, item.zodiacDeltas, item.teXiaoDeltas || {}, item.tailDeltas, item.multiZodiacDeltas, item.sixZodiacDeltas, item.fiveZodiacDeltas, item.fourZodiacDeltas, item.multiTailDeltas, item.notInDeltas, item.combinationWinDeltas || [], item.specialAttributeDeltas || {}, drawNumbers[item.lotteryType], item.zhengmaPositionBets || [], item.position);
                                           Object.entries(details).forEach(([type, amt]) => {
                                             acc[type] = (acc[type] || 0) + amt;
                                           });
@@ -5738,7 +5783,7 @@ export default function App() {
                                         setEditingWinAmount(order.manualWinAmount);
                                       } else {
                                         const winAmt = (order.items || []).reduce((sum, item) => {
-                                          const win = calculateWinAmount(item.numberDeltas, item.flatNumberDeltas || {}, item.zodiacDeltas, item.teXiaoDeltas || {}, item.tailDeltas, item.multiZodiacDeltas, item.sixZodiacDeltas, item.fiveZodiacDeltas, item.fourZodiacDeltas, item.multiTailDeltas, item.notInDeltas, item.combinationWinDeltas || [], item.specialAttributeDeltas || {}, drawNumbers[item.lotteryType], item.lotteryType, specialMultipliers, item.zhengmaPositionBets || []);
+                                          const win = calculateWinAmount(item.numberDeltas, item.flatNumberDeltas || {}, item.zodiacDeltas, item.teXiaoDeltas || {}, item.tailDeltas, item.multiZodiacDeltas, item.sixZodiacDeltas, item.fiveZodiacDeltas, item.fourZodiacDeltas, item.multiTailDeltas, item.notInDeltas, item.combinationWinDeltas || [], item.specialAttributeDeltas || {}, drawNumbers[item.lotteryType], item.lotteryType, specialMultipliers, item.zhengmaPositionBets || [], item.position);
                                           return sum + (win || 0);
                                         }, 0);
                                         setEditingWinAmount(winAmt || '');
@@ -5874,7 +5919,7 @@ export default function App() {
                                   order.isFrozen && order.frozenWinType !== undefined ? order.frozenWinType :
                                   order.manualWinType !== undefined ? order.manualWinType : (() => {
                                     const winDetailsMap = (order.items || []).reduce((acc, item) => {
-                                      const details = getWinningDetails(item.numberDeltas, item.flatNumberDeltas || {}, item.zodiacDeltas, item.teXiaoDeltas || {}, item.tailDeltas, item.multiZodiacDeltas, item.sixZodiacDeltas, item.fiveZodiacDeltas, item.fourZodiacDeltas, item.multiTailDeltas, item.notInDeltas, item.combinationWinDeltas || [], item.specialAttributeDeltas || {}, drawNumbers[item.lotteryType], item.zhengmaPositionBets || []);
+                                      const details = getWinningDetails(item.numberDeltas, item.flatNumberDeltas || {}, item.zodiacDeltas, item.teXiaoDeltas || {}, item.tailDeltas, item.multiZodiacDeltas, item.sixZodiacDeltas, item.fiveZodiacDeltas, item.fourZodiacDeltas, item.multiTailDeltas, item.notInDeltas, item.combinationWinDeltas || [], item.specialAttributeDeltas || {}, drawNumbers[item.lotteryType], item.zhengmaPositionBets || [], item.position);
                                       Object.entries(details).forEach(([type, amt]) => {
                                         acc[type] = (acc[type] || 0) + amt;
                                       });
@@ -5897,7 +5942,7 @@ export default function App() {
                                   order.isFrozen && order.frozenWinAmount !== undefined ? (order.frozenWinAmount > 0 ? `¥ ${order.frozenWinAmount.toLocaleString()}` : '') :
                                   order.manualWinAmount !== undefined ? (order.manualWinAmount > 0 ? `¥ ${order.manualWinAmount.toLocaleString()}` : '') : (() => {
                                     const totalWin = (order.items || []).reduce((sum, item) => {
-                                      const win = calculateWinAmount(item.numberDeltas, item.flatNumberDeltas || {}, item.zodiacDeltas, item.teXiaoDeltas || {}, item.tailDeltas, item.multiZodiacDeltas, item.sixZodiacDeltas, item.fiveZodiacDeltas, item.fourZodiacDeltas, item.multiTailDeltas, item.notInDeltas, item.combinationWinDeltas || [], item.specialAttributeDeltas || {}, drawNumbers[item.lotteryType], item.lotteryType, specialMultipliers, item.zhengmaPositionBets || []);
+                                      const win = calculateWinAmount(item.numberDeltas, item.flatNumberDeltas || {}, item.zodiacDeltas, item.teXiaoDeltas || {}, item.tailDeltas, item.multiZodiacDeltas, item.sixZodiacDeltas, item.fiveZodiacDeltas, item.fourZodiacDeltas, item.multiTailDeltas, item.notInDeltas, item.combinationWinDeltas || [], item.specialAttributeDeltas || {}, drawNumbers[item.lotteryType], item.lotteryType, specialMultipliers, item.zhengmaPositionBets || [], item.position);
                                       return sum + (win || 0);
                                     }, 0);
                                     return totalWin > 0 ? `¥ ${totalWin.toLocaleString()}` : '';

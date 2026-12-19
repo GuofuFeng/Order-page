@@ -161,7 +161,7 @@ const BOUNDARY_STRICT = '(?<=^|[\\s,，。；;、/\\n\\r*:\\uff1a]|' + lotteryTy
 const BOUNDARY_COMBO = '(?<=^|[\\s,，。；;.、/\\n\\r*:\\uff1a]|' + lotteryTypes.join('|') + '|' + LOTTERY_ALIASES + ')';
 const LOOKAHEAD = '(?=$|[\\s,，。；;.](?:[二三四五2345两]?(?:连肖|连|连尾|不中|中)|平|[马蛇龙兔虎牛鼠猪狗鸡猴羊]*包|不中|特码|特肖|特|特碰|正码|合计|计|总计|共|总|' + lotteryTypes.join('|') + ')|(?:[二三四五2345两]?(?:连肖|连|连尾|不中|中)|平|[马蛇龙兔虎牛鼠猪狗鸡猴羊]*包|不中|特码|特肖|特|特碰|正码|合计|计|总计|共|总|' + lotteryTypes.join('|') + '))';
 const LOOKAHEAD_LOOSE = '(?=$|[\\s,，。；;.、/！!！?？#特*:\\uff1a=yY¥$€£₩¢]|' + lotteryTypes.join('|') + '|[马蛇龙兔虎牛鼠猪狗鸡猴羊大小单双红绿蓝家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕])';
-const NOISE_PREFIX = '((?:(?!各|每|买|压|个|下注|各号|每号|平(?!码)|复(?!码)|连|拖|三中三|二中二|三中二|特碰|特肖|特码|包肖|包(?!肖)|平特|平肖|不中|六中|五中|四中|六肖|五肖|4中|二尾|三尾|四尾|五尾|两尾|连肖|连尾|红波|蓝波|绿波|大数|小数|单数|双数|合单|合双|红单|红双|蓝单|蓝双|绿单|绿双|正[一二三四五六])[0-9,，。；;.、/ \\t\\+\\-\\(\\)\\[\\]\\{\\}\\*:\\uff1a\\u4e00-\u9fa5])+?)';
+const NOISE_PREFIX = '((?:(?!各|每|买|压|个|下注|各号|每号|平(?!码)|复(?!码)|连|拖|三中三|二中二|三中二|特碰|特肖|特码|包肖|包(?!肖)|平特|平肖|不中|六中|五中|四中|六肖|五肖|4中|二尾|三尾|四尾|五尾|两尾|连肖|连尾|正[一二三四五六]|红波(?=\\d)|蓝波(?=\\d)|绿波(?=\\d)|大数(?=\\d)|小数(?=\\d)|单数(?=\\d)|双数(?=\\d)|合单(?=\\d)|合双(?=\\d)|红单(?=\\d)|红双(?=\\d)|蓝单(?=\\d)|蓝双(?=\\d)|绿单(?=\\d)|绿双(?=\\d)|红(?=\\d)|绿(?=\\d)|蓝(?=\\d)|大(?=\\d)|小(?=\\d)|单(?=\\d)|双(?=\\d))[0-9,，。；;.、/ \\t\\+\\-\\(\\)\\[\\]\\{\\}\\*:\\uff1a\\u4e00-\u9fa5])+?)';
 
 // 8. 新增：高优先级”生肖 + 特/包/特码/平/平特 + 金额”正则
 export const REGEX_ZODIAC_SPECIAL_DIRECT = new RegExp(BOUNDARY + '([马蛇龙兔虎牛鼠猪狗鸡猴羊])(特肖|特码|特|包|平特|平)(\\d+(?:\\.\\d+)?)(?:元|块|米|个)?' + LOOKAHEAD_LOOSE, 'g');
@@ -200,11 +200,11 @@ export const REGEX_MULTI_TAIL_ADVANCED = new RegExp(BOUNDARY + '(?:([二三四�
 export const REGEX_SIX_ZODIAC = new RegExp(BOUNDARY + '(?:六中|六肖|6中|6肖)((?:[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕][\\s,，。；;.、/\\-*]*){6})[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(?:各|每|买|压|个)?[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
 export const REGEX_FIVE_ZODIAC = new RegExp(BOUNDARY + '(?:五中|五肖|5中|5肖)((?:[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕][\\s,，.、/\\-*]*){5})[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(?:各|每|买|压|个)?[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
 export const REGEX_FOUR_ZODIAC = new RegExp(BOUNDARY + '(?:四中|四肖|4中|4肖)((?:[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕][\\s,，。；;.、/\\-*]*){4})[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(?:各|每|买|压|个)?[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
-// 多拖链：段1拖段2拖段3（至少 2 个拖字），各段做笛卡尔积，支持生肖/尾数/纯数字
-export const REGEX_COMBINATION_MULTI_TUO = new RegExp(BOUNDARY_COMBO + '(?=[^\\n\\r]*?(?:三中三|二中二|三中二|特碰))(?:(三中三二中二|二中二三中三|三中三|二中二|二中2|三中二|特碰)[^\\d\\n\\r马蛇龙兔虎牛鼠猪狗鸡猴羊金木水火土红绿蓝]*?)?((?:\\d{1,2}尾|[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕]|\\d{1,2})(?:[\\s,，。；;.、/\\-*\\+一]*(?:\\d{1,2}尾|[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕]|\\d{1,2}))*(?:\\s*[拖拖]\\s*(?:\\d{1,2}尾|[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕]|\\d{1,2})(?:[\\s,，。；;.、/\\-*\\+一]*(?:\\d{1,2}尾|[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕]|\\d{1,2}))*){2,})(?:[^\\d\\n\\r马蛇龙兔虎牛鼠猪狗鸡猴羊金木水火土红绿蓝]*?(三中三二中二|二中二三中三|三中三|二中二|三中二|特碰))?[^\\d\\n\\r]*?(?:各号|每号|各组|每组|每组各|各|每|买|压|个)?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖|拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
+// 多拖链：段1拖段2拖段3（至少 2 个拖字），各段做笛卡尔积，支持生肖/尾数/头数/纯数字
+export const REGEX_COMBINATION_MULTI_TUO = new RegExp(BOUNDARY_COMBO + '(?=[^\\n\\r]*?(?:三中三|二中二|三中二|特碰))(?:(三中三二中二|二中二三中三|三中三|二中二|二中2|三中二|特碰)[^\\d\\n\\r马蛇龙兔虎牛鼠猪狗鸡猴羊]*?)?((?:\\d+头|\\d+尾|[马蛇龙兔虎牛鼠猪狗鸡猴羊]|\\d{1,2})(?:[\\s,，。；;.、/\\-*\\+一]*(?:\\d+头|\\d+尾|[马蛇龙兔虎牛鼠猪狗鸡猴羊]|\\d{1,2}))*(?:\\s*[拖拖]\\s*(?:\\d+头|\\d+尾|[马蛇龙兔虎牛鼠猪狗鸡猴羊]|\\d{1,2})(?:[\\s,，。；;.、/\\-*\\+一]*(?:\\d+头|\\d+尾|[马蛇龙兔虎牛鼠猪狗鸡猴羊]|\\d{1,2}))*){2,})(?:[^\\d\\n\\r马蛇龙兔虎牛鼠猪狗鸡猴羊]*?(三中三二中二|二中二三中三|三中三|二中二|三中二|特碰))?[^\\d\\n\\r]*?(?:各号|每号|各组|每组|每组各|各|每|买|压|个)?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖|拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
 export const REGEX_COMBINATION_WIN_TUO_MULTI = new RegExp(BOUNDARY_COMBO + '((?:\\d{1,2}[\\s,，。；;.、/\\-*\\+一]+)+\\d{1,2})[拖拖]((?:\\d{1,2}[\\s,，。；;.、/\\-*\\+一]+)+\\d{1,2})[^\\d\\n\\r]*?(三中三|二中二|三中二|特碰)[^\\d\\n\\r]*?(?:各号|每号|各组|每组|每组各|各|每|买|压|个)?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖|拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
-export const REGEX_COMBINATION_WIN = new RegExp(BOUNDARY_COMBO + '(?=[^\\n\\r]*?(?:三中三|二中二|三中二|特碰))(?:(三中三二中二|二中二三中三|三中三|二中二|二中2|特碰)[^\\d\\n\\r马蛇龙兔虎牛鼠猪狗鸡猴羊金木水火土红绿蓝]*?(?:复试|复式|复)?)?((?:(?:\\d{1,2}尾|[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕]|\\d{1,2})[\\s,，。；;.、/\\-*\\+一]*)+)(?:[^\\d\\n\\r]*?(?:复试|复式|复)?(三中三二中二|二中二三中三|三中三|二中二|三中二|特碰)(?:复试|复式|复)?)?[^\\d\\n\\r]*?(?:各号|每号|各组|每组|每组各|各|每|买|压|个)?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖|拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
-export const REGEX_COMBINATION_TUO = new RegExp(BOUNDARY_COMBO + '(?=[^\\n\\r]*?(?:三中三|二中二|三中二|特碰))(?:(三中三二中二|二中二三中三|三中三|二中二|二中2|特碰)[^\\d\\n\\r马蛇龙兔虎牛鼠猪狗鸡猴羊金木水火土红绿蓝]*?)?((?:(?:\\d{1,2}尾|[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕]|\\d{1,2})[\\s,，。；;.、/\\-*\\+一]*)+)\\s*[拖拖]\\s*((?:(?:\\d{1,2}尾|[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕]|\\d{1,2})[\\s,，。；;.、/\\-*\\+一]*)+)(?:[^\\d\\n\\r]*?(三中三二中二|二中二三中三|三中三|二中二|三中二|特碰))?[^\\d\\n\\r]*?(?:各号|每号|各组|每组|每组各|各|每|买|压|个)?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖|拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
+export const REGEX_COMBINATION_WIN = new RegExp(BOUNDARY_COMBO + '(?=[^\\n\\r]*?(?:三中三|二中二|三中二|特碰))(?:(三中三二中二|二中二三中三|三中三|二中二|二中2|特碰)[^\\d\\n\\r马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑]*?(?:复试|复式|复)?)?((?:(?:\\d{1,2}尾|[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕]|\\d{1,2})[\\s,，。；;.、/\\-*\\+一]*)+)(?:[^\\d\\n\\r]*?(?:复试|复式|复)?(三中三二中二|二中二三中三|三中三|二中二|三中二|特碰)(?:复试|复式|复)?)?[^\\d\\n\\r]*?(?:各号|每号|各组|每组|每组各|各|每|买|压|个)?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖|拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
+export const REGEX_COMBINATION_TUO = new RegExp(BOUNDARY_COMBO + '(?=[^\\n\\r]*?(?:三中三|二中二|三中二|特碰))(?:(三中三二中二|二中二三中三|三中三|二中二|二中2|特碰)[^\\d\\n\\r马蛇龙兔虎牛鼠猪狗鸡猴羊]*?)?((?:(?:\\d+头|\\d+尾|[马蛇龙兔虎牛鼠猪狗鸡猴羊]|\\d{1,2})[\\s,，。；;.、/\\-*\\+一]*)+)\\s*[拖拖]\\s*((?:(?:\\d+头|\\d+尾|[马蛇龙兔虎牛鼠猪狗鸡猴羊]|\\d{1,2})[\\s,，。；;.、/\\-*\\+一]*)+)(?:[^\\d\\n\\r]*?(三中三二中二|二中二三中三|三中三|二中二|三中二|特碰))?[^\\d\\n\\r]*?(?:各号|每号|各组|每组|每组各|各|每|买|压|个)?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖|拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
 export const REGEX_MULTI_ZODIAC = new RegExp(BOUNDARY + '((?:[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕][\\s,，。；;.、/\\-*]*){2,12})(?<![二三四五六七八九十2-9]|10|两)(?:连肖|连)[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(?:各|每|买|压|个)?[^马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑\\d\\n\\r]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖|拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
 export const REGEX_MULTI_ZODIAC_ADVANCED = new RegExp(BOUNDARY + '(?:平特)?(?:([二三四五六23456两])(?:连肖|连(?!尾)|连买|买)|([二三四五六23456两])肖|(?<![二三四五六23456两])(连肖|连(?!尾)))((?:(?:\\s*)[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕][\\s,，。；;.、/\\-*]*){2,12})[^\\d\\n\\r]*?(?:各号|每号|各组|每组|各|每|买|压|个)?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:元|块|米|个|斤|文|闷)?' + LOOKAHEAD_LOOSE, 'g');
 export const REGEX_MULTI_ZODIAC_HABIT = new RegExp(BOUNDARY + '((?:[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕][\\s,，。；;.、/\\-*]*){2,12})(?:([二三四五六23456两])(连肖|连|肖))[^\\d\\n\\r]*?(?:复试|复式|复)(?:([二三四五六23456两])(连肖|连|肖))[^\\d\\n\\r]*?(?:各|每|买|压|个)?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
@@ -235,7 +235,7 @@ export const REGEX_MULTI_TAIL_V3 = new RegExp(BOUNDARY + '(?:([二三四五2345�
 
 export const REGEX_HEAD_TAIL = new RegExp(BOUNDARY + '(\\d+)(头|尾)(?![^\\d\\n\\r]*?(?:大|小|单|双|红|绿|蓝|合单|合双))[^\\d]*?(?:各|每|买|压|个)?[^\\d]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
 
-export const REGEX_SPECIAL_ATTR = new RegExp(BOUNDARY + '(红波|蓝波|绿波|大数|小数|单数|双数|合单|合双|红单|红双|蓝单|蓝双|绿单|绿双)(?![^\\d\\n\\r]*?(?:各|每|买|压|个))[^\\d]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?' + LOOKAHEAD_LOOSE, 'g');
+export const REGEX_SPECIAL_ATTR = new RegExp(BOUNDARY + '(红波|蓝波|绿波|大数|小数|单数|双数|合单|合双|红单|红双|蓝单|蓝双|绿单|绿双|红|绿|蓝|大|小|单|双)(?![^\\d\\n\\r]*?(?:各|每|买|压|个))[^\\d]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?' + LOOKAHEAD_LOOSE, 'g');
 
 // 正码定位下注：正[一二三四五六] + 特码属性 或 号码列表 + 金额
 // 注意：属性词部分已扩展支持简写形式（红/绿/蓝/大/小/单/双）和组合属性（红单/红双等）
@@ -288,7 +288,7 @@ export const REGEX_TUO_ZODIAC = new RegExp(BOUNDARY + '([二三四五2345两])[�
 export const REGEX_TUO_ZODIAC_V3 = new RegExp(BOUNDARY + '((?:[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕][\\s,，。；;.、/\\-*]*)+)[拖拖]((?:[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕][\\s,，。；;.、/\\-*]*)+)([二三四五六七八九十2345678910两])(?:连肖|连|连各|连每)?(?:各组|每组)?[^\\d]*?(?:各|每|买|压|个)?[^\\d]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
 export const REGEX_TUO_ZODIAC_V4 = new RegExp(BOUNDARY + '(?<!\\d)([二三四五2345两])(?:连肖|连|连各|连每)?((?:[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕][\\s,，。；;.、/\\-*]*)+)[拖拖]((?:[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕][\\s,，。；;.、/\\-*]*)+)[^\\d]*?(?:各|每|买|压|个)?[^\\d]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
 
-export const REGEX_GENERIC = new RegExp(BOUNDARY_STRICT + '((?:(?!各|每|买|压|个|下注|各号|每号|平(?!码)|复(?!码)|连|拖|三中三|二中二|三中二|特碰|特肖|特码|包肖|包(?!肖)|平特|平肖|不中|六中|五中|四中|六肖|五肖|四肖|6中|5中|4中|二尾|三尾|四尾|五尾|两尾|连肖|连尾)[0-9,，。；;.、/ \\t\\+\\-\\(\\)\\[\\]\\{\\}\\*:\\uff1a\\u4e00-\u9fa5])*(?:大|小|单|双|红|绿|蓝|家|野|男|女|天|地|吉|凶|美|丑|合单|合双)+)[^\\d]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|#)?' + LOOKAHEAD_LOOSE, 'g');
+export const REGEX_GENERIC = new RegExp(BOUNDARY_STRICT + '((?:(?!各|每|买|压|个|下注|各号|每号|平(?!码)|复(?!码)|连|拖|三中三|二中二|三中二|特碰|特肖|特码|包肖|包(?!肖)|平特|平肖|不中|六中|五中|四中|六肖|五肖|四肖|6中|5中|4中|二尾|三尾|四尾|五尾|两尾|连肖|连尾|红波(?=\d)|蓝波(?=\d)|绿波(?=\d)|大数(?=\d)|小数(?=\d)|单数(?=\d)|双数(?=\d)|合单(?=\d)|合双(?=\d)|红单(?=\d)|红双(?=\d)|蓝单(?=\d)|蓝双(?=\d)|绿单(?=\d)|绿双(?=\d)|红(?=\d)|绿(?=\d)|蓝(?=\d)|大(?=\d)|小(?=\d)|单(?=\d)|双(?=\d))[0-9,，。；;.、/ \\t\\+\\-\\(\\)\\[\\]\\{\\}\\*:\\uff1a\\u4e00-\u9fa5])*(?:大|小|单|双|红|绿|蓝|家|野|男|女|天|地|吉|凶|美|丑|合单|合双)+)[^\\d\\u4e00-\\u9fa5]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|#)?' + LOOKAHEAD_LOOSE, 'g');
 
 export const normalizeLotteryTypes = (text: string): string => {
   let processedText = text;
@@ -769,7 +769,13 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
         break;
       }
       case 'SPECIAL_ATTR': {
-        const attr = groups[1];
+        // 单字属性归一化为标准键（红→红波、大→大数等），确保赔率与中奖判断按既有键计算
+        const rawAttr = groups[1];
+        const singleAttrMap: Record<string, string> = {
+          '红': '红波', '绿': '绿波', '蓝': '蓝波',
+          '大': '大数', '小': '小数', '单': '单数', '双': '双数'
+        };
+        const attr = singleAttrMap[rawAttr] || rawAttr;
         const amt = chineseToNumber(groups[2]);
         item.specialAttributeDeltas[attr] = (item.specialAttributeDeltas[attr] || 0) + amt;
         item.total += amt;
@@ -1647,19 +1653,31 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
         // 按拖字分割得到各段（拖字前后可有空格）
         const segmentStrings = chainStr.split(/\s*[拖拖]\s*/);
 
-        // 展开每段为号码池（支持生肖/尾数/纯数字，段内取并集）
+        // 展开每段为号码池（支持12生肖/头数/尾数/纯数字，段内取并集，多位头/尾分割成单数字各自带属性）
         const expandSegment = (seg: string): number[] => {
-          const tokens = seg.match(/\d{1,2}尾|[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕]|\d{1,2}/g) || [];
+          const tokens = seg.match(/\d+头|\d+尾|[马蛇龙兔虎牛鼠猪狗鸡猴羊]|\d{1,2}/g) || [];
           const nums: number[] = [];
           tokens.forEach((t: string) => {
-            if (t.endsWith('尾')) {
-              const tail = parseInt(t);
-              for (let i = 1; i <= 49; i++) if (i % 10 === tail) nums.push(i);
-            } else if (/^\d/.test(t)) {
+            if (t.endsWith('头')) {
+              const headStr = t.slice(0, -1);  // "12头" → "12"
+              for (const digit of headStr) {
+                const head = parseInt(digit);
+                if (head === 0) {
+                  for (let i = 1; i <= 9; i++) nums.push(i);
+                } else if (head >= 1 && head <= 4) {
+                  for (let i = head * 10; i < (head + 1) * 10 && i <= 49; i++) nums.push(i);
+                }
+              }
+            } else if (t.endsWith('尾')) {
+              const tailStr = t.slice(0, -1);  // "25尾" → "25"
+              for (const digit of tailStr) {
+                const tail = parseInt(digit);
+                for (let i = 1; i <= 49; i++) if (i % 10 === tail) nums.push(i);
+              }
+            } else if (/^\d+$/.test(t)) {
               const n = parseInt(t);
               if (n >= 1 && n <= 49) nums.push(n);
             } else {
-              // 删除多肖分组字符处理（家/野/男/女/天/地/吉/凶/美/丑）
               nums.push(...getNumbersForZodiac(t));
             }
           });
@@ -1737,35 +1755,39 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
 
         const getTokens = (str: string): string[] => {
           const tokens: string[] = [];
-          const matches = str.match(/\d{1,2}尾|[马蛇龙兔虎牛鼠猪狗鸡猴羊家野男女天地吉凶美丑⚙⚘⚡⚗⚛⚐⚑⚒⚔⚕]|\d{1,2}/g);
-          if (matches) {
-            matches.forEach(m => {
-              // 删除多肖分组字符处理（家/野/男/女/天/地/吉/凶/美/丑）
-              // 保留占位符处理
-              if (m === '⚙') tokens.push(...metalZodiacs);
-              else if (m === '⚘') tokens.push(...woodZodiacs);
-              else if (m === '⚡') tokens.push(...waterZodiacs);
-              else if (m === '⚗') tokens.push(...fireZodiacs);
-              else if (m === '⚛') tokens.push(...earthZodiacs_Zodiac);
-              else if (m === '⚐') tokens.push(...redZodiacs);
-              else if (m === '⚑') tokens.push(...blueZodiacs);
-              else if (m === '⚒') tokens.push(...greenZodiacs);
-              else if (m === '⚔') tokens.push(...frontZodiacs);
-              else if (m === '⚕') tokens.push(...backZodiacs);
-              else tokens.push(m);
-            });
-          }
+          const matches = str.match(/\d+头|\d+尾|[马蛇龙兔虎牛鼠猪狗鸡猴羊]|\d{1,2}/g);
+          if (matches) tokens.push(...matches);
           return tokens;
         };
 
         const getNumbersForToken = (t: string): number[] => {
+          if (t.endsWith('头')) {
+            const headStr = t.slice(0, -1);  // "12头" → "12"
+            const nums: number[] = [];
+            for (const digit of headStr) {
+              const head = parseInt(digit);
+              if (head === 0) {
+                for (let i = 1; i <= 9; i++) nums.push(i);
+              } else if (head >= 1 && head <= 4) {
+                for (let i = head * 10; i < (head + 1) * 10 && i <= 49; i++) nums.push(i);
+              }
+            }
+            return nums;
+          }
           if (t.endsWith('尾')) {
-            const tail = parseInt(t);
-            return numbers.filter(n => n % 10 === tail);
+            const tailStr = t.slice(0, -1);  // "25尾" → "25"
+            const nums: number[] = [];
+            for (const digit of tailStr) {
+              const tail = parseInt(digit);
+              for (let i = 1; i <= 49; i++) if (i % 10 === tail) nums.push(i);
+            }
+            return nums;
           }
-          if (/\d/.test(t)) {
-            return [parseInt(t)];
+          if (/^\d+$/.test(t)) {
+            const n = parseInt(t);
+            return n >= 1 && n <= 49 ? [n] : [];
           }
+          // 12生肖
           return getNumbersForZodiac(t);
         };
 
@@ -1818,7 +1840,7 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
         const numsStr = groups[2];
         const typeEnd = groups[3];
         const amt = chineseToNumber(groups[4]);
-
+        
         const typeStr = typeStart || typeEnd || '';
         const types: ('三中三' | '二中二' | '三中二' | '特碰')[] = [];
         if (typeStr.includes('三中三')) types.push('三中三');
@@ -2288,14 +2310,27 @@ const parseMultiLotteryInputOriginal = (inputText: string, replacements?: TextRe
   });
 
   // 🔴 末尾彩种：pendingTypes 未被消化说明彩种在所有下注最后
+  // 支持多个末尾彩种（如 "新c旧c"）：每个彩种都生成对应注单
   if (pendingTypes.length > 0) {
-    const trailingType = pendingTypes[pendingTypes.length - 1];
-    // 找最后一个无彩种的 segment，将末尾彩种赋给它
     for (let i = segments.length - 1; i >= 0; i--) {
       if (!segments[i].lotteryType) {
-        segments[i].lotteryType = trailingType;
-        segments[i].parsed.recognizedLotteryType = trailingType;
-        if (!firstRecognizedType) firstRecognizedType = trailingType;
+        // 第一个彩种赋给原 segment
+        segments[i].lotteryType = pendingTypes[0];
+        segments[i].parsed.recognizedLotteryType = pendingTypes[0];
+        if (!firstRecognizedType) firstRecognizedType = pendingTypes[0];
+
+        // 其余彩种各自创建新 segment（重新解析相同内容）
+        const extraSegments = pendingTypes.slice(1).map(pType => {
+          const extraParsed = parseBetInput(segments[i].originalInput, replacements);
+          extraParsed.recognizedLotteryType = pType;
+          return {
+            lotteryType: pType,
+            originalInput: segments[i].originalInput,
+            parsed: extraParsed
+          };
+        });
+        // 插入到原 segment 之后，保持顺序
+        segments.splice(i + 1, 0, ...extraSegments);
         break;
       }
     }
