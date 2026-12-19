@@ -1,5 +1,5 @@
 import { chineseNumberMap, zodiacs, redNumbers, blueNumbers, greenNumbers, numbers, lotteryTypes, domesticZodiacs, wildZodiacs, maleZodiacs, femaleZodiacs, heavenZodiacs, earthZodiacs, luckyZodiacs, unluckyZodiacs, isSumOdd, isSumEven, fiveElements, zodiacNumbers, metalZodiacs, woodZodiacs, waterZodiacs, fireZodiacs, earthZodiacs_Zodiac, redZodiacs, blueZodiacs, greenZodiacs, frontZodiacs, backZodiacs } from '../constants';
-import { MultiZodiacBet, NotInBet, CombinationWinBet, ZhengmaPositionBet, TextReplacement } from '../types';
+import { MultiZodiacBet, NotInBet, CombinationWinBet, TextReplacement } from '../types';
 import { getZodiacFromNumber } from './winningCalculator';
 import { applyTextReplacements } from './textReplacer';
 
@@ -109,7 +109,6 @@ export interface BetItem {
   multiTailBets: MultiZodiacBet[];
   notInBets: NotInBet[];
   combinationWinBets: CombinationWinBet[];
-  zhengmaPositionBets: ZhengmaPositionBet[];
   total: number;
   lotteryType?: string;
   _start?: number;
@@ -134,7 +133,6 @@ export interface ParsedInput {
   parsedMultiTailBets: MultiZodiacBet[];
   parsedNotInBets: NotInBet[];
   parsedCombinationWinBets: CombinationWinBet[];
-  parsedZhengmaPositionBets: ZhengmaPositionBet[];
   recognizedLotteryType?: string;
   lastAmount: number | '';
   anyPatternFound: boolean;
@@ -236,24 +234,6 @@ export const REGEX_MULTI_TAIL_V3 = new RegExp(BOUNDARY + '(?:([二三四五2345�
 export const REGEX_HEAD_TAIL = new RegExp(BOUNDARY + '(\\d+)(头|尾)(?![^\\d\\n\\r]*?(?:大|小|单|双|红|绿|蓝|合单|合双))[^\\d]*?(?:各|每|买|压|个)?[^\\d]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?', 'g');
 
 export const REGEX_SPECIAL_ATTR = new RegExp(BOUNDARY + '(红波|蓝波|绿波|大数|小数|单数|双数|合单|合双|红单|红双|蓝单|蓝双|绿单|绿双|红|绿|蓝|大|小|单|双)(?![^\\d\\n\\r]*?(?:各|每|买|压|个))[^\\d]*?(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)(?:米|个|元|块|斤|文|闷)?' + LOOKAHEAD_LOOSE, 'g');
-
-// 正码定位下注：正[一二三四五六] + 特码属性 或 号码列表 + 金额
-// 注意：属性词部分已扩展支持简写形式（红/绿/蓝/大/小/单/双）和组合属性（红单/红双等）
-export const REGEX_ZHENGMA_POSITION = new RegExp(
-  BOUNDARY +
-  '正([一二三四五六])' +
-  '(?:特码|特)?' +
-  '(?:' +
-    '(红波|蓝波|绿波|大数|小数|单数|双数|合单|合双|红单|红双|蓝单|蓝双|绿单|绿双|红|绿|蓝|大|小|单|双)' +
-    '|' +
-    '((?:\\d{1,2}[\\s,，。；;.、/\\-*\\+]*)+\\d{1,2}|\\d{1,2})' +
-  ')' +
-  '[^\\d\\n\\r]*?(?:各号|每号|各|每|买|压|个|下注)?' +
-  '(\\d+(?:\\.\\d+)?|[零一二三四五六七八九十百千万壹贰叁肆伍陆柒捌玖拾两廿卅佰仟]+)' +
-  '(?:米|个|元|块|斤|文|闷)?' +
-  LOOKAHEAD_LOOSE,
-  'g'
-);
 
 export const REGEX_EXCLUSION = new RegExp(
   BOUNDARY_STRICT +
@@ -358,7 +338,6 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
     parsedMultiTailBets: [],
     parsedNotInBets: [],
     parsedCombinationWinBets: [],
-    parsedZhengmaPositionBets: [],
     lastAmount: '',
     anyPatternFound: false,
     errors: [],
@@ -686,7 +665,6 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
   addMatches(REGEX_FIVE_ELEMENTS, 'FIVE_ELEMENTS');
   addMatches(REGEX_HEAD_TAIL, 'HEAD_TAIL');
   addMatches(REGEX_SPECIAL_ATTR, 'SPECIAL_ATTR');
-  addMatches(REGEX_ZHENGMA_POSITION, 'ZHENGMA_POSITION');
   addMatches(REGEX_EACH, 'EACH');
   addMatches(REGEX_FLAT_NUMBER, 'FLAT_NUMBER');
   addMatches(REGEX_GENERIC, 'GENERIC');
@@ -716,7 +694,6 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
     multiTailBets: [],
     notInBets: [],
     combinationWinBets: [],
-    zhengmaPositionBets: [],
     total: 0
   });
 
@@ -783,33 +760,6 @@ const parseBetInputOriginal = (inputText: string): ParsedInput => {
         result.lastAmount = amt;
         break;
       }
-      case 'ZHENGMA_POSITION': {
-        // 🔴 '正x' 仅作为位置指令，位置定位由 wrapper 层的 zhengmaPositionMap 处理。
-        // 这里只处理不包含定位指令的残留匹配（理论上应被空格替换干净），
-        // 以及传统 '正X特+号码' 格式（若 wrapper 未拦截）。
-        const posChar = groups[1];
-        const numsStr = groups[3];
-        const amt = chineseToNumber(groups[4]);
-
-        const posMap: Record<string, number> = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6 };
-        const position = posMap[posChar];
-        if (!position || !amt) break;
-
-        if (numsStr) {
-          const nums = numsStr.match(/\d{1,2}/g)?.map((m: string) => parseInt(m, 10)).filter((n: number) => n >= 1 && n <= 49) || [];
-          nums.forEach((n: number) => {
-            const bet: ZhengmaPositionBet = { position, numbers: [n], amount: amt };
-            item.zhengmaPositionBets.push(bet);
-            item.total += amt;
-            result.parsedZhengmaPositionBets.push(bet);
-          });
-        }
-        result.lastAmount = amt;
-        break;
-      }
-      // 🔴 新增：正码定位下注（通过 position 字段处理，不走 ZHENGMA_POSITION 正则）
-      // 这种情况由 wrapper 层的 zhengmaPositionMap 处理，item.position 已设置
-      // 这里只处理传统的 '正X特+号码' 格式
       case 'SIX_ZODIAC': {
         const zodiacStr = groups[1];
         const amt = chineseToNumber(groups[2]);
@@ -2415,7 +2365,6 @@ export const parseBetInput = (inputText: string, replacements?: TextReplacement[
       parsedMultiTailBets: [],
       parsedNotInBets: [],
       parsedCombinationWinBets: [],
-      parsedZhengmaPositionBets: [],
       lastAmount: '',
       anyPatternFound: false,
       errors: [],
@@ -2698,7 +2647,6 @@ export const parseBetInput = (inputText: string, replacements?: TextReplacement[
         multiTailBets: [],
         notInBets: [],
         combinationWinBets: [],
-        zhengmaPositionBets: [],
         total: 0
       };
 
@@ -2734,7 +2682,6 @@ export const parseBetInput = (inputText: string, replacements?: TextReplacement[
         unifiedItem.multiTailBets.push(...item.multiTailBets);
         unifiedItem.notInBets.push(...item.notInBets);
         unifiedItem.combinationWinBets.push(...item.combinationWinBets);
-        unifiedItem.zhengmaPositionBets.push(...(item.zhengmaPositionBets || []));
 
         unifiedItem.total += item.total;
         mergedItems.add(item);

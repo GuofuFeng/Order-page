@@ -1,5 +1,5 @@
 import { zodiacs, redNumbers, blueNumbers, greenNumbers, domesticZodiacs, wildZodiacs, maleZodiacs, femaleZodiacs, heavenZodiacs, earthZodiacs, luckyZodiacs, unluckyZodiacs, fiveElements, zodiacNumbers, YEAR_MAIN_ZODIAC, MULTIPLIERS, isSumOdd, isSumEven, metalZodiacs, woodZodiacs, waterZodiacs, fireZodiacs, earthZodiacs_Zodiac, redZodiacs, blueZodiacs, greenZodiacs, frontZodiacs, backZodiacs } from '../constants';
-import { MultiZodiacBet, NotInBet, CombinationWinBet, ZhengmaPositionBet } from '../types';
+import { MultiZodiacBet, NotInBet, CombinationWinBet } from '../types';
 
 // Pre-compute O(1) number to zodiac lookup array (indices 1-49)
 const numToZodiacMap = new Array<string>(50).fill('');
@@ -169,8 +169,7 @@ export const calculateWinAmount = (
   drawNumbers: (number | '')[],
   lotteryType?: string,
   multipliers?: Record<string, number>,
-  zhengmaPositionBets: ZhengmaPositionBet[] = [],
-  position?: number // 🔴 新增：正码定位位置（1-6），用于覆盖默认的特码（第7个号码）判断位置
+  position?: number // 正码定位位置（1-6），用于覆盖默认的特码（第7个号码）判断位置
 ): number | null => {
   if (!drawNumbers || drawNumbers.length < 7 || drawNumbers.some(n => n === '')) return null;
 
@@ -411,30 +410,6 @@ export const calculateWinAmount = (
     }
   });
 
-  // 11. 正码定位下注 calculation
-  if (zhengmaPositionBets.length > 0) {
-    const baseSpecialMultiplier = getSpecialNumberMultiplier(lotteryType, multipliers);
-    zhengmaPositionBets.forEach(bet => {
-      const targetNum = drawNumbers[bet.position - 1];
-      if (targetNum === '' || typeof targetNum !== 'number') return;
-      const tNum = targetNum;
-
-      if (bet.attr) {
-        const isWinner = checkSpecialAttributeWinner(bet.attr, tNum);
-        const multiplier = MULTIPLIERS.specialAttribute[bet.attr] || 0;
-        if (isWinner && multiplier > 0) {
-          totalWin += bet.amount * multiplier;
-          hasWin = true;
-        }
-      } else if (bet.numbers) {
-        if (bet.numbers.includes(tNum)) {
-          totalWin += bet.amount * baseSpecialMultiplier;
-          hasWin = true;
-        }
-      }
-    });
-  }
-
   return hasWin ? totalWin : 0;
 };
 
@@ -453,8 +428,7 @@ export const getWinningDetails = (
   combinationWinDeltas: CombinationWinBet[] = [],
   specialAttributeDeltas: Record<string, number> = {},
   drawNumbers: (number | '')[],
-  zhengmaPositionBets: ZhengmaPositionBet[] = [],
-  position?: number // 🔴 新增：正码定位位置（1-6）
+  position?: number // 正码定位位置（1-6）
 ): Record<string, number> => {
   if (!drawNumbers || drawNumbers.length < 7 || drawNumbers.some(n => n === '')) return {};
 
@@ -629,21 +603,6 @@ export const getWinningDetails = (
     }
   });
 
-  // 11. 正码定位下注
-  zhengmaPositionBets.forEach(bet => {
-    const targetNum = drawNumbers[bet.position - 1];
-    if (targetNum === '' || typeof targetNum !== 'number') return;
-    if (bet.attr) {
-      if (checkSpecialAttributeWinner(bet.attr, targetNum)) {
-        const key = `正${['一','二','三','四','五','六'][bet.position - 1]}${bet.attr}`;
-        typeSums[key] = (typeSums[key] || 0) + bet.amount;
-      }
-    } else if (bet.numbers?.includes(targetNum)) {
-      const key = `正${['一','二','三','四','五','六'][bet.position - 1]}特`;
-      typeSums[key] = (typeSums[key] || 0) + bet.amount;
-    }
-  });
-
   return typeSums;
 };
 
@@ -664,8 +623,7 @@ export const getWinningBreakdown = (
   drawNumbers: (number | '')[],
   lotteryType?: string,
   multipliers?: Record<string, number>,
-  zhengmaPositionBets: ZhengmaPositionBet[] = [],
-  position?: number // 🔴 新增：正码定位位置（1-6）
+  position?: number // 正码定位位置（1-6）
 ): { type: string; amount: number; multiplier: number; win: number }[] => {
   if (!drawNumbers || drawNumbers.length < 7 || drawNumbers.some(n => n === '')) return [];
 
@@ -861,27 +819,6 @@ export const getWinningBreakdown = (
       breakdown.push({ type: attr, amount: amt, multiplier, win: amt * multiplier });
     }
   });
-
-  // 11. 正码定位下注
-  if (zhengmaPositionBets.length > 0) {
-    const baseSpecialMultiplier = getSpecialNumberMultiplier(lotteryType, multipliers);
-    const posChars = ['一','二','三','四','五','六'];
-    zhengmaPositionBets.forEach(bet => {
-      const targetNum = drawNumbers[bet.position - 1];
-      if (targetNum === '' || typeof targetNum !== 'number') return;
-      if (bet.attr) {
-        const isWinner = checkSpecialAttributeWinner(bet.attr, targetNum);
-        const multiplier = MULTIPLIERS.specialAttribute[bet.attr] || 0;
-        if (isWinner && multiplier > 0) {
-          const type = `正${posChars[bet.position - 1]}${bet.attr}`;
-          breakdown.push({ type, amount: bet.amount, multiplier, win: bet.amount * multiplier });
-        }
-      } else if (bet.numbers?.includes(targetNum)) {
-        const type = `正${posChars[bet.position - 1]}特`;
-        breakdown.push({ type, amount: bet.amount, multiplier: baseSpecialMultiplier, win: bet.amount * baseSpecialMultiplier });
-      }
-    });
-  }
 
   return breakdown;
 };
